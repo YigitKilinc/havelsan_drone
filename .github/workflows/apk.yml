@@ -30,6 +30,25 @@ jobs:
         working-directory: mobil
         run: flutter pub get
 
+      - name: Maven Central 429 koruması (Google aynası)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat <<'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          def mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2"
+          def addMirrorFirst = { repos ->
+              def m = repos.maven { url = mirrorUrl }
+              repos.remove(m)
+              repos.addFirst(m)
+          }
+          gradle.beforeSettings { settings ->
+              addMirrorFirst(settings.pluginManagement.repositories)
+          }
+          gradle.allprojects { proj ->
+              addMirrorFirst(proj.buildscript.repositories)
+              addMirrorFirst(proj.repositories)
+          }
+          EOF
+
       - name: Release APK derle (arm64 — hafif boyut)
         working-directory: mobil
         run: flutter build apk --release --target-platform android-arm64
