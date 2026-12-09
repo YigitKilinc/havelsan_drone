@@ -14,7 +14,7 @@ jobs:
       - name: Depoyu çek
         uses: actions/checkout@v4
 
-      - name: Java 21 kur (Gradle 9 / AGP 9.1 için)
+      - name: Java 21 kur (Gradle 9.5 / AGP 9.3 için)
         uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -24,6 +24,9 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Sabit surum: stable guncellendikce AGP/Gradle alt sinirlari degisip derlemeyi kirmasin.
+          # Surumu yukseltirken mobil/android'deki AGP, Kotlin ve Gradle surumlerini de guncelle.
+          flutter-version: 3.50.2
           cache: true
 
       - name: Bağımlılıkları indir
