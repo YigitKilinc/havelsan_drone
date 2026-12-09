@@ -226,7 +226,13 @@ def _sayilari_cevir(tokenler: List[str]) -> List[str]:
             continue
 
         # 'bir' kelimesi tek başına zamir olabilir ("bir şey")
-        if tok == 'bir' and not (_sayi_mi(sonraki) or sonraki in ('buçuk', 'bucuk') or _ekli_sayi(sonraki) or _birim_mi(sonraki)):
+        sonraki2 = tokenler[i + 2] if i + 2 < n else ''
+        ondalik_bir = (
+            sonraki in ('nokta', 'virgül', 'virgul')
+            and bool(sonraki2)
+            and (_sayi_mi(sonraki2) or _rakam_mi(sonraki2) or _ekli_sayi(sonraki2) is not None)
+        )
+        if tok == 'bir' and not (ondalik_bir or _sayi_mi(sonraki) or sonraki in ('buçuk', 'bucuk') or _ekli_sayi(sonraki) or _birim_mi(sonraki)):
             cikti.append(tok)
             i += 1
             continue
@@ -256,6 +262,24 @@ def _sayilari_cevir(tokenler: List[str]) -> List[str]:
     return cikti
 
 
+def _ondalik_nokta(tokenler: List[str]) -> List[str]:
+    """sözlü ondalıkları birleştirir: '0 nokta 5' -> '0.5', '2 virgül 5'e' -> '2.5'e'"""
+    cikti = []
+    i = 0
+    n = len(tokenler)
+    while i < n:
+        if i + 2 < n and tokenler[i + 1] in ('nokta', 'virgül', 'virgul') and re.fullmatch(r'\d+', tokenler[i]):
+            m = re.fullmatch(r"(\d+)('[a-zçğıöşü]+)?", tokenler[i + 2])
+            if m:
+                ek = m.group(2) or ''
+                cikti.append(f"{tokenler[i]}.{m.group(1)}{ek}")
+                i += 3
+                continue
+        cikti.append(tokenler[i])
+        i += 1
+    return cikti
+
+
 def _yarim(tokenler: List[str]) -> List[str]:
     """'yarım metre' -> '0.5 m'"""
     cikti = []
@@ -279,7 +303,16 @@ def _birimleri_cevir(tokenler: List[str]) -> List[str]:
         onceki = cikti[-1] if cikti else ''
         sayi_once = _rakam_mi(onceki)
 
-        # 0. hız birimi: km/saat, km/sa, km/h, kilometre bölü saat -> m s (3.6'ya bölünür)
+        # 0. hız birimi: "saatte 36 kilometre", "saatte 18 km" -> m s (3.6'ya bölünür)
+        if tok == 'saatte' and i + 2 < n and _rakam_mi(sonraki):
+            km_m = KM_DESENI.match(tokenler[i + 2])
+            if km_m and km_m.group(3) in ('', 'lik', 'lık'):
+                mps_deger = round(float(sonraki) / 3.6, 2)
+                cikti.extend([_sayi_yaz(mps_deger), 'm', 's'])
+                i += 3
+                continue
+
+        # 0b. hız birimi: km/saat, km/sa, km/h, kilometre bölü saat -> m s (3.6'ya bölünür)
         if tok in ('km', 'kilometre') and sayi_once:
             if sonraki in ('bölü', 'bolu', '/') and i + 2 < n and tokenler[i + 2] in ('sa', 'saat', 'saatte', 'h'):
                 mps_deger = round(float(onceki) / 3.6, 2)
@@ -411,6 +444,7 @@ def normalize_et(ham_metin: str) -> str:
 
     tokenler = _yarim(tokenler)
     tokenler = _sayilari_cevir(tokenler)
+    tokenler = _ondalik_nokta(tokenler)
     tokenler = _birimleri_cevir(tokenler)
 
     # 11. fazla boşlukları temizle
@@ -443,6 +477,10 @@ if __name__ == "__main__":
         ("36 km/saat hızla kuzeye 40 metre git", "10 m s hızla kuzey 40 m git"),
         ("20 metre ileri 25 km/sa ile git", "20 m ileri 6.94 m s ile git"),
         ("8 m/sn hızla 20 metre yüksel", "8 m s hızla 20 m yüksel"),
+        ("saatte 36 kilometre hızla doğuya 80 metre git", "10 m s hızla doğu 80 m git"),
+        ("sıfır nokta beş metre yukarı çık", "0.5 m yüksel"),
+        ("bir virgül beş metre alçal", "1.5 m alçal"),
+        ("bir nokta belirle", "bir nokta belirle"),
         ("DUR!", "dur")
     ]
 

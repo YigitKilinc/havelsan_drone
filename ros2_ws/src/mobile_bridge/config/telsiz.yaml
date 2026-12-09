@@ -4,7 +4,7 @@ telsiz_koprusu:
     host: 0.0.0.0 # tüm ağ arayüzleri (telefon aynı wi-fi'de)
     port: 8765
     yol: /telsiz
-    token: "" # boş = her açılışta rastgele (terminalde adresle birlikte basılır)
+    token: "1453" # sabit token (boş = her açılışta rastgele)
     tls: true # wss:// (şifreli). false = eski şifresiz ws:// (yalnızca test için)
     tls_sertifika: "" # boş = ~/.config/drone_telsiz/sertifika.pem (yoksa üretilir)
     tls_anahtar: "" # boş = ~/.config/drone_telsiz/anahtar.pem (izin 600)

@@ -15,7 +15,8 @@
 #   HARITA=0|1                   Harita düğümü de çalışsın mı (varsayılan: 0 — kapalı)
 #   SAGLAYICI=yerel|osm|google   Harita sağlayıcısı (HARITA=1 iken, varsayılan: yerel)
 #   MOBIL_KOPRU=1|0              mobile_bridge telsiz köprüsü (varsayılan: 1 — açık)
-#   TOKEN=GIZLI                  Sabit telsiz token'ı (boş = her açılışta rastgele)
+#   WEB_TELSIZ=1|0               iPhone/PC tarayıcı arayüzü, port 8090 (varsayılan: 1 — açık)
+#   TOKEN=1453                   Sabit telsiz token'ı (varsayılan: 1453; TOKEN="" = rastgele)
 #   TLS=true|false               telsiz.launch.py destekliyorsa wss:// (varsayılan: true)
 #   SES=0|1                      Bilgisayar mikrofonu STT düğümü (varsayılan: 0)
 #   NO_TMUX=0|1                  1 ise tmux yerine arka plan + logs/ modu (varsayılan: 0)
@@ -31,13 +32,16 @@ DUNYA="${DUNYA:-ankara}"
 HARITA="${HARITA:-0}"
 SAGLAYICI="${SAGLAYICI:-yerel}"
 MOBIL_KOPRU="${MOBIL_KOPRU:-1}"
-TOKEN="${TOKEN:-}"
+WEB_TELSIZ="${WEB_TELSIZ:-1}"
+WEB_PORT="${WEB_PORT:-8090}"
+TOKEN="${TOKEN-1453}"
 TLS="${TLS:-true}"
 SES="${SES:-0}"
 NO_TMUX="${NO_TMUX:-0}"
 LLM_PORT="${LLM_PORT:-8080}"
 
 export PATH="$HOME/.local/bin:$PATH"
+export LD_LIBRARY_PATH="$HOME/.local/lib:$KOK/Micro-XRCE-DDS-Agent/build${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 ros_distro_bul() {
     if [ -n "${ROS_DISTRO:-}" ] && [ -f "/opt/ros/$ROS_DISTRO/setup.bash" ]; then
@@ -114,7 +118,7 @@ telsiz_launch_komutu() {
 }
 
 yardim_goster() {
-    sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 durum_goster() {
@@ -149,6 +153,12 @@ durum_goster() {
     else
         echo "❌ Mobil telsiz köprüsü çalışmıyor"
     fi
+
+    if pgrep -f "web_telsiz/sunucu.py" >/dev/null 2>&1; then
+        echo "✅ Web Telsiz arayüzü çalışıyor (port $WEB_PORT)"
+    else
+        echo "⚪ Web Telsiz arayüzü çalışmıyor"
+    fi
     echo "==============================================="
 }
 
@@ -158,6 +168,7 @@ durdur_hepsi() {
         tmux kill-session -t "$OTURUM"
         echo "   - tmux oturumu '$OTURUM' kapatıldı."
     fi
+    pkill -f "web_telsiz/sunucu.py" 2>/dev/null || true
     pkill -f "05_parser_node.py" 2>/dev/null || true
     pkill -f "11_stt_node.py" 2>/dev/null || true
     pkill -f "telsiz_koprusu" 2>/dev/null || true
@@ -221,7 +232,7 @@ for i in \$(seq 1 60); do curl -fsS http://127.0.0.1:$LLM_PORT/health >/dev/null
 
     # 2. MicroXRCEAgent
     tmux new-window -t "$OTURUM" -n agent \
-        "export PATH=\"$HOME/.local/bin:\$PATH\"; sleep 2; MicroXRCEAgent udp4 -p 8888; exec bash"
+        "export PATH=\"$HOME/.local/bin:\$PATH\"; export LD_LIBRARY_PATH=\"$HOME/.local/lib:$KOK/Micro-XRCE-DDS-Agent/build\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}\"; sleep 2; MicroXRCEAgent udp4 -p 8888; exec bash"
 
     # 3. LLM Sunucusu (llama-server)
     tmux new-window -t "$OTURUM" -n llm \
@@ -239,6 +250,12 @@ for i in \$(seq 1 60); do curl -fsS http://127.0.0.1:$LLM_PORT/health >/dev/null
     if [ "$MOBIL_KOPRU" = "1" ]; then
         tmux new-window -t "$OTURUM" -n telsiz \
             "cd \"$KOK\" && $ROS_SRC && sleep 8 && $TELSIZ_CMD; exec bash"
+    fi
+
+    # 6b. Web Telsiz Arayüzü (iPhone Safari / PC Tarayıcı)
+    if [ "$WEB_TELSIZ" = "1" ] && [ -f "$KOK/web_telsiz/sunucu.py" ]; then
+        tmux new-window -t "$OTURUM" -n web \
+            "cd \"$KOK\" && WEB_PORT=$WEB_PORT python3 web_telsiz/sunucu.py; exec bash"
     fi
 
     # 7. Opsiyonel: PC Mikrofonu STT
@@ -270,11 +287,21 @@ arka_planda_baslat() {
     mkdir -p "$LOG_DIZIN"
     local PIDS=()
     temizle() {
+        trap - INT TERM EXIT
         echo ""
         echo "🛑 Kapatılıyor..."
         for pid in "${PIDS[@]:-}"; do
             kill "$pid" 2>/dev/null || true
         done
+        pkill -f "web_telsiz/sunucu.py" 2>/dev/null || true
+        pkill -f "05_parser_node.py" 2>/dev/null || true
+        pkill -f "11_stt_node.py" 2>/dev/null || true
+        pkill -f "telsiz_koprusu" 2>/dev/null || true
+        pkill -f "harita_node" 2>/dev/null || true
+        pkill -f "mission_executor" 2>/dev/null || true
+        pkill -f "llama-server" 2>/dev/null || true
+        pkill -f "MicroXRCEAgent" 2>/dev/null || true
+        pkill -f "px4_sitl|bin/px4" 2>/dev/null || true
         exit 0
     }
     trap temizle INT TERM EXIT
@@ -288,7 +315,8 @@ arka_planda_baslat() {
     echo "🚀 tmux olmadan arka plan modunda başlatılıyor (loglar: $LOG_DIZIN)..."
 
     echo "  [1/6] PX4 SITL + Gazebo başlatılıyor..."
-    bash -c "cd \"$KOK\" && $PX4_CMD" >"$LOG_DIZIN/px4.log" 2>&1 &
+    # PX4 pxh> kabuğu stdin kapanınca (EOF) logu sonsuz doldurmasın diye stdin açık tutulur
+    bash -c "cd \"$KOK\" && $PX4_CMD" < <(tail -f /dev/null) >"$LOG_DIZIN/px4.log" 2>&1 &
     PIDS+=($!)
     sleep 3
 
@@ -328,6 +356,14 @@ arka_planda_baslat() {
         echo ""
         grep -E "ws://|wss://|Telsiz köprüsü hazır" "$LOG_DIZIN/telsiz.log" || \
             echo "ℹ️  Telsiz adresi için bak: tail -f $LOG_DIZIN/telsiz.log"
+    fi
+
+    if [ "$WEB_TELSIZ" = "1" ] && [ -f "$KOK/web_telsiz/sunucu.py" ]; then
+        echo "  [+] Web Telsiz (iPhone/PC tarayıcı) başlatılıyor..."
+        WEB_PORT="$WEB_PORT" python3 "$KOK/web_telsiz/sunucu.py" >"$LOG_DIZIN/web_telsiz.log" 2>&1 &
+        PIDS+=($!)
+        sleep 1
+        cat "$LOG_DIZIN/web_telsiz.log"
     fi
 
     if [ "$SES" = "1" ]; then

@@ -18,6 +18,8 @@ spec = importlib.util.spec_from_file_location("normalizer", norm_path)
 norm_mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(norm_mod)
 normalize_et = norm_mod.normalize_et
+tr_kucuk = norm_mod.tr_kucuk
+_GECERSIZ_YER_ADLARI = frozenset({'bilinmiyor', 'bilinmeyen', 'none', 'null'})
 
 
 # 2. sistem promptu (görev tanımı + komut listesi + few-shot örnekler)
@@ -165,6 +167,7 @@ def dogrula(veri: Any) -> List[Dict[str, Any]]:
             raise SemaHatasi(f'{ad}: Beklenmeyen alan {sorted(fazla)}')
 
         yeni: Dict[str, Any] = {'komut': ad}
+        gecersiz_yer = False
         for alan in zorunlu + istege_bagli:
             if alan not in adim:
                 if alan in zorunlu:
@@ -180,15 +183,18 @@ def dogrula(veri: Any) -> List[Dict[str, Any]]:
                 if deger not in gecerli:
                     raise SemaHatasi(f'{ad}.{alan} geçersiz: {deger!r}')
             else:
-                # serbest metin (yere_git.ad): tip + uzunluk; baştaki/sondaki boşluk ve kesme atılır
+                # serbest metin (yere_git.ad): tip + uzunluk; küçük harfe çekilir, geçersiz sahte yer adları 'bilinmiyor'a döner
                 if not isinstance(deger, str):
                     raise SemaHatasi(f'{ad}.{alan} metin değil')
-                deger = deger.strip().strip("'’").strip()
+                deger = tr_kucuk(deger.strip().strip("'’").strip())
+                if ad == 'yere_git' and deger in _GECERSIZ_YER_ADLARI:
+                    gecersiz_yer = True
+                    break
                 sema = ALANLAR[alan]
                 if not sema.get('minLength', 0) <= len(deger) <= sema.get('maxLength', 10 ** 6):
                     raise SemaHatasi(f'{ad}.{alan} uzunluğu geçersiz: {deger!r}')
             yeni[alan] = deger
-        temiz.append(yeni)
+        temiz.append({'komut': 'bilinmiyor'} if gecersiz_yer else yeni)
     return temiz
 
 

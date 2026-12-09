@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Drone Web Telsiz</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --blue: #2f81f7;
+      --green: #2ea043;
+      --red: #da3633;
+      --amber: #d29922;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none;
+    }
+    .app {
+      display: flex; flex-direction: column; height: 100dvh; max-width: 640px; margin: 0 auto;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; background: var(--card); border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    .title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: #21262d; color: var(--muted); border: 1px solid var(--border);
+    }
+    .badge.ok { background: rgba(46,160,67,.18); color: #3fb950; border-color: rgba(46,160,67,.5); }
+    .badge.warn { background: rgba(210,153,34,.18); color: #e3b341; border-color: rgba(210,153,34,.5); }
+    .badge.err { background: rgba(218,54,51,.18); color: #f85149; border-color: rgba(218,54,51,.5); }
+
+    .conn-bar {
+      padding: 10px 12px; background: #11161d; border-bottom: 1px solid var(--border);
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .conn-bar input {
+      flex: 1 1 200px; min-width: 0;
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 11px; font-size: 14px;
+    }
+    .btn {
+      border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 600; font-size: 14px;
+      color: #fff; background: var(--blue); cursor: pointer;
+    }
+    .btn:active { opacity: .8; transform: scale(.98); }
+    .btn.sec { background: #21262d; border: 1px solid var(--border); color: var(--text); }
+    .btn.danger { background: var(--red); }
+
+    .quick-bar {
+      display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto;
+      border-bottom: 1px solid var(--border); background: #0f141b;
+      scrollbar-width: none;
+    }
+    .quick-bar::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto; background: #21262d; color: var(--text);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 12px; font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    .chip:active { background: var(--blue); border-color: var(--blue); }
+
+    #log {
+      flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .msg {
+      max-width: 90%; padding: 9px 12px; border-radius: 12px; font-size: 14px; line-height: 1.4;
+      word-break: break-word; border: 1px solid var(--border); background: var(--card);
+      align-self: flex-start;
+    }
+    .msg.me { align-self: flex-end; background: #1c2d42; border-color: #2c4a6e; }
+    .msg.ok { border-color: rgba(46,160,67,.6); background: rgba(46,160,67,.12); }
+    .msg.warn { border-color: rgba(210,153,34,.6); background: rgba(210,153,34,.12); }
+    .msg.err { border-color: rgba(218,54,51,.7); background: rgba(218,54,51,.15); }
+    .msg .meta { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+
+    .controls {
+      padding: 10px 12px 12px; background: var(--card); border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .input-row { display: flex; gap: 8px; }
+    .input-row input {
+      flex: 1; min-width: 0; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; font-size: 16px; /* 16px prevents iOS Safari auto-zoom */
+    }
+    .action-row { display: flex; gap: 8px; }
+    #pttBtn {
+      flex: 1.4; padding: 15px 12px; border-radius: 14px; font-size: 15px; font-weight: 700;
+      background: #1f6feb; color: #fff; border: 0; touch-action: none; user-select: none;
+    }
+    #pttBtn.rec { background: var(--amber); color: #000; }
+    #pttBtn:disabled { opacity: .45; }
+    #stopBtn {
+      flex: 1; padding: 15px 12px; border-radius: 14px; font-size: 15px; font-weight: 800;
+      background: var(--red); color: #fff; border: 0; letter-spacing: .3px;
+    }
+    .hint { font-size: 12px; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title">🚁 Drone Telsiz</div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <span id="rttBadge" class="badge">-- ms</span>
+      <span id="statusBadge" class="badge">Bağlı değil</span>
+    </div>
+  </header>
+
+  <div class="conn-bar">
+    <input id="urlInput" type="text" placeholder="ws://192.168.x.x:8765/telsiz?token=..." autocapitalize="off" autocomplete="off" spellcheck="false">
+    <button id="connBtn" class="btn">Bağlan</button>
+  </div>
+
+  <div class="quick-bar">
+    <button class="chip" data-cmd="5 metre kalk">Kalk 5m</button>
+    <button class="chip" data-cmd="10 metre yüksel">Yüksel 10m</button>
+    <button class="chip" data-cmd="15 metre ileri git">İleri 15m</button>
+    <button class="chip" data-cmd="sağa 90 derece dön">Sağa 90°</button>
+    <button class="chip" data-cmd="sola 90 derece dön">Sola 90°</button>
+    <button class="chip" data-cmd="eve dön">Eve Dön</button>
+    <button class="chip" data-cmd="in">İn</button>
+  </div>
+
+  <div id="log"></div>
+
+  <div class="controls">
+    <div class="input-row">
+      <input id="cmdInput" type="text" placeholder="Komut yazın veya klavye 🎤 ile söyleyin..." enterkeyhint="send">
+      <button id="sendBtn" class="btn">Gönder</button>
+    </div>
+    <div class="action-row">
+      <button id="pttBtn">🎤 Bas-Konuş (PTT)</button>
+      <button id="stopBtn">🛑 ACİL DUR</button>
+    </div>
+    <div id="hint" class="hint"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const urlInput = document.getElementById('urlInput');
+  const connBtn = document.getElementById('connBtn');
+  const statusBadge = document.getElementById('statusBadge');
+  const rttBadge = document.getElementById('rttBadge');
+  const logEl = document.getElementById('log');
+  const cmdInput = document.getElementById('cmdInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const pttBtn = document.getElementById('pttBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const hintEl = document.getElementById('hint');
+
+  let ws = null;
+  let pingTimer = null;
+  let nextId = 1;
+  let connected = false;
+  let yerStt = false;
+
+  // Ses PTT durumu
+  let recording = false;
+  let pttId = 0;
+  let pttSeq = 0;
+  let audioCtx = null;
+  let mediaStream = null;
+  let sourceNode = null;
+  let procNode = null;
+
+  const canRawMic = !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
+  function updateHint() {
+    if (!canRawMic) {
+      hintEl.textContent = "iPhone Safari (HTTP): Sesli komut için yazı kutusuna dokunup klavyedeki 🎤 dikte tuşunu kullanın.";
+    } else if (!yerStt && connected) {
+      hintEl.textContent = "Köprüde Whisper STT kapalı; metin veya klavye diktesiyle gönderebilirsiniz.";
+    } else {
+      hintEl.textContent = "Bas-Konuş (Whisper STT) veya yazılı komut hazır.";
+    }
+  }
+
+  function addLog(text, cls = '', meta = '') {
+    const div = document.createElement('div');
+    div.className = 'msg ' + cls;
+    const now = new Date().toLocaleTimeString('tr-TR', { hour12: false });
+    div.innerHTML = `<div class="meta">${meta ? meta + ' · ' : ''}${now}</div><div></div>`;
+    div.lastElementChild.textContent = text;
+    logEl.appendChild(div);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function setStatus(text, cls = '') {
+    statusBadge.textContent = text;
+    statusBadge.className = 'badge ' + cls;
+  }
+
+  // Varsayılan adresi URL parametresinden, localStorage'dan veya host IP'sinden doldur
+  const params = new URLSearchParams(location.search);
+  const paramWs = params.get('ws');
+  const savedUrl = localStorage.getItem('drone_ws_url');
+  const defaultHost = location.hostname || '127.0.0.1';
+  urlInput.value = paramWs || savedUrl || `ws://${defaultHost}:8765/telsiz?token=`;
+  updateHint();
+
+  function parseWsAddress(raw) {
+    let s = raw.trim();
+    if (!s) throw new Error('Sunucu adresi boş.');
+    if (!/^wss?:\/\//i.test(s)) s = 'ws://' + s;
+    const u = new URL(s);
+    const token = u.searchParams.get('token') || '';
+    const wsUrl = `${u.protocol}//${u.host}${u.pathname || '/telsiz'}`;
+    return { wsUrl, token, full: s };
+  }
+
+  function disconnect() {
+    if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+    if (recording) stopPtt(true);
+    if (ws) {
+      try { ws.close(); } catch (_) {}
+      ws = null;
+    }
+    connected = false;
+    setStatus('Bağlı değil');
+    rttBadge.textContent = '-- ms';
+    connBtn.textContent = 'Bağlan';
+    connBtn.className = 'btn';
+  }
+
+  function connect() {
+    if (ws) { disconnect(); return; }
+    let parsed;
+    try {
+      parsed = parseWsAddress(urlInput.value);
+    } catch (e) {
+      addLog('Geçersiz adres: ' + e.message, 'err', 'Bağlantı');
+      return;
+    }
+    localStorage.setItem('drone_ws_url', parsed.full);
+    setStatus('Bağlanıyor...', 'warn');
+    connBtn.textContent = 'Kes';
+    connBtn.className = 'btn sec';
+
+    ws = new WebSocket(parsed.wsUrl);
+    ws.binaryType = 'arraybuffer';
+
+    ws.onopen = () => {
+      const cihaz = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'iPhone Safari' : 'Web Telsiz';
+      ws.send(JSON.stringify({
+        tip: 'merhaba',
+        surum: 1,
+        token: parsed.token,
+        rol: 'operator',
+        cihaz
+      }));
+      pingTimer = setInterval(() => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ tip: 'ping', t: Date.now() }));
+        }
+      }, 1000);
+    };
+
+    ws.onmessage = (ev) => {
+      if (typeof ev.data !== 'string') return;
+      let m;
+      try { m = JSON.parse(ev.data); } catch (_) { return; }
+
+      switch (m.tip) {
+        case 'hos_geldin':
+          connected = true;
+          yerStt = !!m.yer_stt;
+          setStatus(m.operator ? 'OPERATÖR' : 'İZLEYİCİ', m.operator ? 'ok' : 'warn');
+          addLog(
+            `Bağlandı (${m.rol}). Yer istasyonu STT: ${yerStt ? 'Açık (' + (m.stt_motoru || 'Whisper') + ')' : 'Kapalı'}.`,
+            'ok', 'Telsiz'
+          );
+          updateHint();
+          break;
+        case 'pong':
+          if (typeof m.t === 'number') {
+            rttBadge.textContent = `${Math.max(0, Date.now() - m.t)} ms`;
+          }
+          break;
+        case 'isleniyor':
+          addLog('Ses yer istasyonunda yazıya çevriliyor...', 'warn', 'STT');
+          break;
+        case 'duyuldu':
+          addLog(`"${m.metin}" (${m.stt_ms ?? '?'} ms)`, 'me', 'Duyulan Ses');
+          break;
+        case 'komut':
+          addLog(`${m.aciklama || JSON.stringify(m.adimlar)} [${m.kaynak || '?'}]`, 'ok', 'Komut');
+          break;
+        case 'geri_bildirim': {
+          const d = m.durum || 'bilgi';
+          const cls = (d === 'reddedildi' || d === 'hata' || d === 'acil_dur' || d === 'telsiz_koptu')
+            ? 'err' : (d === 'tamamlandi' ? 'ok' : 'warn');
+          const yazi = m.mesaj || (d === 'tamamlandi' ? 'Görev tamamlandı.' : d);
+          addLog(yazi, cls, d.toUpperCase());
+          break;
+        }
+        case 'anlasilmadi':
+          addLog(m.sebep || 'Komut anlaşılamadı.', 'warn', 'Anlaşılmadı');
+          break;
+        case 'hata':
+          addLog(`${m.mesaj || 'Hata'} (${m.kod || '?'})`, 'err', 'Hata');
+          break;
+      }
+    };
+
+    ws.onerror = () => {
+      addLog('WebSocket bağlantı hatası. PC IP, port (8765) ve aynı Wi-Fi ağında olduğunuzu kontrol edin.', 'err', 'Bağlantı');
+    };
+
+    ws.onclose = (ev) => {
+      const sebep = ev.reason ? ` (${ev.reason})` : '';
+      if (connected || ev.code !== 1000) {
+        addLog(`Bağlantı kapandı [${ev.code}]${sebep}`, 'warn', 'Telsiz');
+      }
+      disconnect();
+    };
+  }
+
+  function sendText(raw) {
+    const metin = raw.trim();
+    if (!metin) return;
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      addLog('Önce telsiz köprüsüne bağlanın.', 'err', 'Uyarı');
+      return;
+    }
+    const id = nextId++;
+    ws.send(JSON.stringify({ tip: 'metin', id, metin, kaynak: 'web' }));
+    addLog(metin, 'me', 'Siz');
+    cmdInput.value = '';
+  }
+
+  function sendEmergencyStop() {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      addLog('Bağlı değil — ACİL DUR gönderilemedi!', 'err', 'ACİL');
+      return;
+    }
+    ws.send(JSON.stringify({ tip: 'acil_dur' }));
+    addLog('🛑 ACİL DUR gönderildi!', 'err', 'Siz');
+  }
+
+  // 16 kHz mono Int16 PCM yeniden örnekleme + protokol.py (<II başlık) paketleme
+  function downsampleTo16k(floatBuf, inRate) {
+    if (inRate === 16000) {
+      const out = new Int16Array(floatBuf.length);
+      for (let i = 0; i < floatBuf.length; i++) {
+        const s = Math.max(-1, Math.min(1, floatBuf[i]));
+        out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+      return out;
+    }
+    const ratio = inRate / 16000;
+    const outLen = Math.floor(floatBuf.length / ratio);
+    const out = new Int16Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const idx = i * ratio;
+      const i0 = Math.floor(idx);
+      const i1 = Math.min(i0 + 1, floatBuf.length - 1);
+      const frac = idx - i0;
+      const sample = floatBuf[i0] + (floatBuf[i1] - floatBuf[i0]) * frac;
+      const clamped = Math.max(-1, Math.min(1, sample));
+      out[i] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
+    }
+    return out;
+  }
+
+  async function startPtt() {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      addLog('Önce telsiz köprüsüne bağlanın.', 'err', 'Uyarı');
+      return;
+    }
+    if (!canRawMic) {
+      addLog("iPhone Safari HTTP üzerinde ham mikrofonu kısıtlar. Yazı kutusuna dokunup klavyedeki 🎤 dikte tuşuyla konuşabilirsiniz.", 'warn', 'İpucu');
+      cmdInput.focus();
+      return;
+    }
+    if (!yerStt) {
+      addLog('Yer istasyonunda Whisper STT kapalı.', 'warn', 'STT');
+      return;
+    }
+    if (recording) return;
+
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      sourceNode = audioCtx.createMediaStreamSource(mediaStream);
+      procNode = audioCtx.createScriptProcessor(4096, 1, 1);
+
+      pttId = nextId++;
+      pttSeq = 0;
+      recording = true;
+      pttBtn.classList.add('rec');
+      pttBtn.textContent = '🔴 Dinleniyor... (Bırakınca Gönderir)';
+
+      ws.send(JSON.stringify({ tip: 'ptt_basla', id: pttId, yalnizca_stt: false }));
+
+      procNode.onaudioprocess = (e) => {
+        if (!recording || !ws || ws.readyState !== WebSocket.OPEN) return;
+        const pcm16 = downsampleTo16k(e.inputBuffer.getChannelData(0), audioCtx.sampleRate);
+        const frame = new ArrayBuffer(8 + pcm16.byteLength);
+        const view = new DataView(frame);
+        view.setUint32(0, pttId, true);
+        view.setUint32(4, pttSeq++, true);
+        new Uint8Array(frame, 8).set(new Uint8Array(pcm16.buffer));
+        ws.send(frame);
+      };
+
+      sourceNode.connect(procNode);
+      procNode.connect(audioCtx.destination);
+    } catch (e) {
+      addLog('Mikrofon açılamadı: ' + e.message, 'err', 'Mikrofon');
+      stopPtt(true);
+    }
+  }
+
+  function stopPtt(cancel = false) {
+    if (!recording) return;
+    recording = false;
+    pttBtn.classList.remove('rec');
+    pttBtn.textContent = '🎤 Bas-Konuş (PTT)';
+
+    try { if (procNode) procNode.disconnect(); } catch (_) {}
+    try { if (sourceNode) sourceNode.disconnect(); } catch (_) {}
+    try { if (mediaStream) mediaStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+    try { if (audioCtx) audioCtx.close(); } catch (_) {}
+    procNode = sourceNode = mediaStream = audioCtx = null;
+
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      if (cancel) {
+        ws.send(JSON.stringify({ tip: 'ptt_iptal', id: pttId }));
+      } else {
+        ws.send(JSON.stringify({ tip: 'ptt_bitti', id: pttId, parca_sayisi: pttSeq }));
+      }
+    }
+  }
+
+  connBtn.addEventListener('click', connect);
+  sendBtn.addEventListener('click', () => sendText(cmdInput.value));
+  cmdInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendText(cmdInput.value); });
+  stopBtn.addEventListener('click', sendEmergencyStop);
+
+  document.querySelectorAll('.chip').forEach(btn => {
+    btn.addEventListener('click', () => sendText(btn.dataset.cmd));
+  });
+
+  // Bas-konuş (hem fare hem dokunmatik)
+  pttBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); startPtt(); });
+  pttBtn.addEventListener('pointerup', () => stopPtt(false));
+  pttBtn.addEventListener('pointercancel', () => stopPtt(true));
+  pttBtn.addEventListener('pointerleave', () => { if (recording) stopPtt(false); });
+
+  if (paramWs) connect();
+})();
+</script>
+</body>
+</html>

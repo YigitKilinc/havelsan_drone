@@ -1,0 +1,42 @@
+name: Android APK Derle
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'mobil/**'
+      - '.github/workflows/apk.yml'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu çek
+        uses: actions/checkout@v4
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Flutter kur
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Bağımlılıkları indir
+        working-directory: mobil
+        run: flutter pub get
+
+      - name: Release APK derle (arm64 — hafif boyut)
+        working-directory: mobil
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: APK dosyasını artifact olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: drone-telsiz-apk
+          path: mobil/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30

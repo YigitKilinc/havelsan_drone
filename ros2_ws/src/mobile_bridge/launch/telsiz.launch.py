@@ -15,10 +15,10 @@ from launch_ros.parameter_descriptions import ParameterValue
 def generate_launch_description():
     ayar = os.path.join(get_package_share_directory('mobile_bridge'), 'config', 'telsiz.yaml')
     return LaunchDescription([
-        DeclareLaunchArgument('token', default_value='', description='boş = rastgele'),
+        DeclareLaunchArgument('token', default_value='1453', description='sabit token (boş = rastgele)'),
         DeclareLaunchArgument('tls', default_value='true', description='false = şifresiz ws://'),
         Node(package='mobile_bridge', executable='telsiz_koprusu', name='telsiz_koprusu',
-             output='screen', parameters=[ayar, {'token': LaunchConfiguration('token'),
+             output='screen', parameters=[ayar, {'token': ParameterValue(LaunchConfiguration('token'), value_type=str),
                                                  'tls': ParameterValue(LaunchConfiguration('tls'),
                                                                        value_type=bool)}]),
     ])
