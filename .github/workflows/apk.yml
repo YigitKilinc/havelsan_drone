@@ -50,6 +50,11 @@ jobs:
               def m = pm.maven { url = mirrorUrl }
               pm.remove(m)
               pm.addFirst(m)
+              // pluginManagement'a repo eklemek Gradle'in varsayilan Plugin Portal'ini
+              // devre disi birakir. Flutter'in kendi flutter_tools/gradle derlemesi
+              // (kotlin-dsl, kotlin jvm) portala muhtac: portal ve google() geri eklenir.
+              pm.gradlePluginPortal()
+              pm.google()
               rewriteRepos(pm)
               rewriteRepos(settings.dependencyResolutionManagement.repositories)
           }
