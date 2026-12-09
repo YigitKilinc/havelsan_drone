@@ -14,11 +14,11 @@ jobs:
       - name: Depoyu çek
         uses: actions/checkout@v4
 
-      - name: Java 17 kur
-        uses: actions/setup-java@v4
+      - name: Java 21 kur (Gradle 9 / AGP 9.1 için)
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Flutter kur
         uses: subosito/flutter-action@v2
