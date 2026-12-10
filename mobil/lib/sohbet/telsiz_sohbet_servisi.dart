@@ -16,7 +16,7 @@ class TelsizSohbetServisi implements SohbetServisi, AcilDurdurabilir, OturumBilg
     this.adres, {
     TelsizBaglantisi? baglanti,
     this.baglantiSuresi = const Duration(seconds: 5),
-    this.cevapSuresi = const Duration(seconds: 15),
+    this.cevapSuresi = const Duration(seconds: 25),
     this.sttSuresi = const Duration(seconds: 30),
     this.acilSuresi = const Duration(seconds: 3),
   }) : baglanti = baglanti ?? TelsizIstemcisi() {
@@ -64,6 +64,8 @@ class TelsizSohbetServisi implements SohbetServisi, AcilDurdurabilir, OturumBilg
 
   final Duration baglantiSuresi;
 
+  /// köprünün kendi süresinden (komut_bekleme_s = 20 sn) uzun olmalı: önce köprü vazgeçip
+  /// parser'ı iptal etsin; telefon yine de vazgeçerse köprüye 'iptal' yollar
   final Duration cevapSuresi;
 
   final Duration sttSuresi;
@@ -128,7 +130,15 @@ class TelsizSohbetServisi implements SohbetServisi, AcilDurdurabilir, OturumBilg
     StreamSubscription<Map<String, dynamic>>? abonelik;
     Timer? zamanlayici;
     var kapandi = false;
+    var gonderildi = false;
+    var komutGeldi = false;
     final kimlik = _yeniId();
+
+    /// komut henüz anlaşılmadan vazgeçildi (zaman aşımı / ■): köprü parser'daki cümleyi
+    /// iptal etsin, sonradan çözülüp drone'u hareket ettirmesin
+    void iptalEt() {
+      if (gonderildi && !komutGeldi && _bagli) baglanti.gonder('iptal', {'id': kimlik});
+    }
 
     void kapat([SohbetOlayi? son]) {
       if (kapandi) return;
@@ -149,6 +159,7 @@ class TelsizSohbetServisi implements SohbetServisi, AcilDurdurabilir, OturumBilg
       zamanlayici?.cancel();
       switch (m['tip']) {
         case 'komut':
+          komutGeldi = true;
           akis.add(AdimOlayi('Anlaşıldı: ${_metin(m['aciklama'], 'komut alındı')}'));
         case 'anlasilmadi':
           kapat(HataOlayi(_metin(m['sebep'], 'Anlaşılamadı')));
@@ -181,16 +192,20 @@ class TelsizSohbetServisi implements SohbetServisi, AcilDurdurabilir, OturumBilg
       if (kapandi) return;
       abonelik = baglanti.mesajlar.listen(gelen);
       baglanti.durum.addListener(koptuMu);
-      zamanlayici = Timer(
-        cevapSuresi,
-        () => kapat(const HataOlayi('Yer istasyonu cevap vermedi (parser çalışıyor mu?)')),
-      );
+      zamanlayici = Timer(cevapSuresi, () {
+        iptalEt();
+        kapat(const HataOlayi('Yer istasyonu cevap vermedi (parser çalışıyor mu?)'));
+      });
       baglanti.gonder('metin', {'id': kimlik, 'metin': mesaj, 'kaynak': kaynak});
+      gonderildi = true;
     }
 
     akis = StreamController<SohbetOlayi>(
       onListen: () => unawaited(basla()),
       onCancel: () {
+        // ■ ya da yeni komut: komut henüz anlaşılmadıysa köprüye bildir; yürütülüyorsa
+        // dokunma (durdurmak ACİL DUR'un işi)
+        if (!kapandi) iptalEt();
         kapandi = true;
         zamanlayici?.cancel();
         baglanti.durum.removeListener(koptuMu);

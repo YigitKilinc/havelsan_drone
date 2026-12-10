@@ -73,16 +73,14 @@ oturumu 1008 ile kapatır; telefon kendiliğinden yeniden bağlanır ve yeni `ho
   `wss://` adreslerinde normal CA doğrulaması yapılır (kendinden imzalı sertifika reddedilir).
 - **Sertifika dosyaları:** `~/.config/drone_telsiz/sertifika.pem`, `anahtar.pem` (izin 600).
   Silinirse yeni sertifika (ve yeni parmak izi) üretilir.
-- **Token:** yanlış token ile bağlanan reddedilir; aynı IP'den art arda 5 yanlış deneme
-  (`hatali_deneme_siniri`, 0 = kapalı) IP'yi **süresiz yasaklar**. Yasak kendiliğinden
-  kalkmaz; yönetici ekranından kaldırılır. Yasaklar `~/.config/drone_telsiz/yasaklar.json`
-  (izin 600) dosyasında saklanır, köprü yeniden başlasa da korunur (`yasak_dosyasi`).
+- **Token:** sabit `1453` (`token` parametresi; boş = her açılışta rastgele). Yanlış token ile
+  bağlanan yalnızca reddedilir; **IP yasağı yoktur** (yanlış denemeler kimseyi kilitlemez,
+  açık bağlantıları koparmaz).
 - **Yönetici (admin):** `merhaba`da `rol: "admin"` ile girilir. İki yolu var: köprü açılışında
-  terminalde basılan **yönetici anahtarı** (`admin_token`, `-p admin_token:=...` ile sabitlenir;
-  ilk kurulum / kurtarma anahtarı) ya da rolü `yonetici` olan bir **kişisel token** (`admin_token`
-  göndermeden). Yönetici drone'a komut veremez ve drone geri bildirimi almaz; günlüğü, yasakları ve
-  kullanıcıları yönetir. Doğru yönetici girişi yasaklı IP'den bile girer (kendini kilitlememek için).
-  Yanlış yönetici girişi de aynı hatalı-deneme sayacına yazılır.
+  **yönetici anahtarı** (`admin_token`, varsayılan sabit `1453`; `admin_token:=...` ile
+  değiştirilir) ya da rolü `yonetici` olan bir **kişisel token** (`admin_token`
+  göndermeden). Yönetici drone'a komut veremez ve drone geri bildirimi almaz; günlüğü ve
+  kullanıcıları yönetir. Yanlış yönetici girişi yalnızca reddedilir.
 - **Kişisel kullanıcılar (rol token'a bağlı):** her kullanıcının kendi token'ı vardır. Roller:
   `yonetici` ≥ `operator` ≥ `izleyici`. Telefonun `merhaba`daki `rol` isteği yalnızca *tavanı aşmadan*
   uygulanır: izleyici token'ı `operator` isterse izleyici olarak girer. Aynı anda tek operatör kuralı
@@ -90,14 +88,11 @@ oturumu 1008 ile kapatır; telefon kendiliğinden yeniden bağlanır ve yeni `ho
   `~/.config/drone_telsiz/kullanicilar.json` (izin 600, token'lar düz metin) dosyasında saklanır ve
   köprü yeniden başlasa da korunur (`kullanici_dosyasi`). IP'ye bakılmaz.
   - **İptal** token'ı geçersiz kılar (kayıt kalır), açık oturumları kapatır (komut vermiş operatörse
-    drone durdurulur). İptal edilmiş token ile gelenler IP yasağına **sayılmaz** (tahmin değil).
+    drone durdurulur).
   - **Token yenile** eski token'ı öldürür, yenisini üretir, iptali kaldırır.
   - **Rol değişikliği** açık oturumu kapatır; kullanıcı yeni rolle yeniden bağlanır.
-  - Ban IP'ye, iptal token'a bağlıdır; ikisi ayrı çalışır (yasaklı IP'den geçerli token da girmez;
-    iptal IP yasağı koymaz).
-- **Ortak token geçişi (`ortak_token_modu`):** eski ortak `token`: `izleyici` (varsayılan; komut
-  veremez), `operator` (eski davranış) ya da `kapali` (reddedilir; bu da IP yasağına sayılmaz).
-  Önerilen geçiş: `izleyici` → kişisel kullanıcılar dağıtılınca `kapali`.
+- **Ortak token modu (`ortak_token_modu`):** `operator` (varsayılan; ortak token komut verebilir,
+  tek kişilik kullanım için), `izleyici` (yalnızca izler) ya da `kapali` (yalnızca kişisel token'lar).
 - **Bağlantı sınırı:** aynı anda en çok `en_cok_baglanti` (8) bağlantı; fazlası HTTP 503.
 - **Tek operatör:** komutu yalnızca ilk bağlanan telefon verir; diğerleri *izleyici*dir
   (yalnızca ACİL DUR).

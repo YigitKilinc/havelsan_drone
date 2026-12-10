@@ -4,16 +4,14 @@ telsiz_koprusu:
     host: 0.0.0.0 # tüm ağ arayüzleri (telefon aynı wi-fi'de)
     port: 8765
     yol: /telsiz
-    token: "" # boş = her açılışta rastgele (terminalde adresle birlikte basılır)
+    token: "1453" # sabit token (boş = her açılışta rastgele)
     tls: true # wss:// (şifreli). false = eski şifresiz ws:// (yalnızca test için)
     tls_sertifika: "" # boş = ~/.config/drone_telsiz/sertifika.pem (yoksa üretilir)
     tls_anahtar: "" # boş = ~/.config/drone_telsiz/anahtar.pem (izin 600)
     en_cok_baglanti: 8 # aynı anda açık bağlantı sınırı (fazlası 503)
-    hatali_deneme_siniri: 5 # aynı ip'den art arda bu kadar yanlış token -> ip YASAKLANIR (süresiz; yönetici ekranından kaldırılır). 0 = otomatik yasak yok
-    ortak_token_modu: izleyici # ortak token (yukarıdaki `token`): izleyici = yalnızca izleyici (komut veremez), operator = eski davranış, kapali = reddet. Geçiş: önce izleyici, kişisel kullanıcılar dağıtılınca kapali
+    ortak_token_modu: operator # ortak token (yukarıdaki `token`): operator = komut verebilir, izleyici = yalnızca izler, kapali = reddet
     kullanici_dosyasi: "" # boş = ~/.config/drone_telsiz/kullanicilar.json (kişisel token'lar; izin 600; yeniden başlatmada korunur)
-    admin_token: "" # yönetici (log + yasak yönetimi) anahtarı; boş = her açılışta rastgele (terminalde basılır)
-    yasak_dosyasi: "" # boş = ~/.config/drone_telsiz/yasaklar.json (yasaklar yeniden başlatmada korunur)
+    admin_token: "1453" # yönetici (log + kullanıcı yönetimi) anahtarı; boş = her açılışta rastgele
     stt_acik: true # whisper (llm/09_stt_motoru.py) yüklensin mi
     stt_model_yolu: "" # boş = llm/models/whisper-small
     stt_motoru_yolu: "" # boş = kaynak ağacında llm/09_stt_motoru.py aranır

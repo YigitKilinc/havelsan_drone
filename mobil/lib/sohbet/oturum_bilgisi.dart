@@ -63,7 +63,7 @@ abstract class OturumBilgisiVeren {
   /// Son `hos_geldin`; erişim reddedilince null.
   ValueListenable<OturumBilgisi?> get oturum;
 
-  /// Köprü erişimi reddettiyse (yanlış/iptal token, yasak) mesajı; bağlanınca null.
+  /// Köprü erişimi reddettiyse (yanlış/iptal token) mesajı; bağlanınca null.
   ValueListenable<String?> get erisimHatasi;
 
   /// Bağlantıyı şimdi kurar (giriş yapınca rol görünsün diye); hata fırlatmaz.

@@ -21,7 +21,7 @@ typedef AdminBaglantiUretici = TelsizBaglantisi Function(String adminAnahtari);
 TelsizBaglantisi _gercekBaglanti(String adminAnahtari) =>
     TelsizIstemcisi(merhabaEk: {'rol': 'admin', if (adminAnahtari.isNotEmpty) 'admin_token': adminAnahtari});
 
-/// Yönetici ekranı: köprünün canlı günlüğü, yasaklı IP'ler (kaldır / elle yasakla) ve kişisel kullanıcılar
+/// Yönetici ekranı: köprünün canlı günlüğü ve kişisel kullanıcılar
 /// (ekle, rol değiştir, token iptal/yenile, kişisel adres göster).
 /// Giriş: köprünün terminalde bastığı "Yönetici anahtarı" ya da yönetici rolündeki kişisel token.
 class AdminEkrani extends StatefulWidget {
@@ -215,7 +215,7 @@ class _AdminEkraniState extends State<AdminEkrani> {
   Widget _yonetim(AdminKontrolcusu k) {
     final bagli = k.bagli;
     return DefaultTabController(
-      length: 3,
+      length: 2,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Yönetici'),
@@ -230,7 +230,6 @@ class _AdminEkraniState extends State<AdminEkrani> {
           bottom: TabBar(
             tabs: [
               const Tab(text: 'Günlük'),
-              Tab(text: 'Yasaklar (${k.yasaklar.length})'),
               Tab(text: 'Kullanıcılar (${k.kullanicilar.length})'),
             ],
           ),
@@ -250,7 +249,7 @@ class _AdminEkraniState extends State<AdminEkrani> {
                 actions: const [SizedBox.shrink()],
               ),
             Expanded(
-              child: TabBarView(children: [_GunlukSekmesi(k: k), _YasakSekmesi(k: k), _KullaniciSekmesi(k: k)]),
+              child: TabBarView(children: [_GunlukSekmesi(k: k), _KullaniciSekmesi(k: k)]),
             ),
           ],
         ),
@@ -261,8 +260,6 @@ class _AdminEkraniState extends State<AdminEkrani> {
 
 String _iki(int n) => n.toString().padLeft(2, '0');
 String _saat(DateTime t) => '${_iki(t.hour)}:${_iki(t.minute)}:${_iki(t.second)}';
-String _tarihSaat(DateTime t) => '${_iki(t.day)}.${_iki(t.month)} ${_iki(t.hour)}:${_iki(t.minute)}';
-
 class _GunlukSekmesi extends StatefulWidget {
   const _GunlukSekmesi({required this.k});
   final AdminKontrolcusu k;
@@ -315,114 +312,6 @@ class _GunlukSekmesiState extends State<_GunlukSekmesi> with AutomaticKeepAliveC
                             TextSpan(text: l.mesaj),
                           ],
                         ),
-                      ),
-                    );
-                  },
-                ),
-        ),
-      ],
-    );
-  }
-}
-
-class _YasakSekmesi extends StatefulWidget {
-  const _YasakSekmesi({required this.k});
-  final AdminKontrolcusu k;
-
-  @override
-  State<_YasakSekmesi> createState() => _YasakSekmesiState();
-}
-
-class _YasakSekmesiState extends State<_YasakSekmesi> with AutomaticKeepAliveClientMixin {
-  final _ip = TextEditingController();
-
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  void dispose() {
-    _ip.dispose();
-    super.dispose();
-  }
-
-  Future<void> _yasakla() async {
-    final ip = _ip.text.trim();
-    if (ip.isEmpty) return;
-    final onay = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('IP yasaklansın mı?'),
-        content: Text('$ip yasaklanır: bu adresten bağlı olanlar atılır (operatör ise drone durdurulur) '
-            've yönetici kaldırana kadar bağlanamaz.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Vazgeç')),
-          TextButton(key: const Key('yasakOnay'), onPressed: () => Navigator.pop(context, true), child: const Text('Yasakla')),
-        ],
-      ),
-    );
-    if (onay != true) return;
-    widget.k.yasakla(ip);
-    _ip.clear();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    final k = widget.k;
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('yasakIp'),
-                  controller: _ip,
-                  keyboardType: TextInputType.visiblePassword, // ":" (IPv6) ve "." için tam klavye
-                  autocorrect: false,
-                  decoration: const InputDecoration(labelText: 'Yasaklanacak IP', hintText: '192.168.1.50'),
-                  onSubmitted: (_) => _yasakla(),
-                ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(key: const Key('yasakla'), onPressed: k.bagli ? _yasakla : null, child: const Text('Yasakla')),
-            ],
-          ),
-        ),
-        if (k.hataliDenemeSiniri != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                k.hataliDenemeSiniri == 0
-                    ? 'Otomatik yasak kapalı.'
-                    : 'Aynı IP art arda ${k.hataliDenemeSiniri} yanlış token girerse otomatik yasaklanır.',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF9B9B9B)),
-              ),
-            ),
-          ),
-        Expanded(
-          child: k.yasaklar.isEmpty
-              ? const Center(child: Text('Yasaklı IP yok'))
-              : ListView.builder(
-                  itemCount: k.yasaklar.length,
-                  itemBuilder: (_, i) {
-                    final y = k.yasaklar[i];
-                    return ListTile(
-                      key: Key('yasak_${y.ip}'),
-                      leading: Icon(y.otomatik ? Icons.shield_outlined : Icons.block, color: const Color(0xFFFFB74D)),
-                      title: Text(y.ip, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: Text(
-                        '${y.otomatik ? "otomatik" : "elle"} · ${_tarihSaat(y.zaman)}\n${y.sebep}'
-                        '${y.deneme > 0 ? " · yasaklıyken ${y.deneme} deneme" : ""}',
-                      ),
-                      isThreeLine: true,
-                      trailing: TextButton(
-                        key: Key('kaldir_${y.ip}'),
-                        onPressed: k.bagli ? () => k.yasagiKaldir(y.ip) : null,
-                        child: const Text('Kaldır'),
                       ),
                     );
                   },

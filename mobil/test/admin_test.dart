@@ -16,15 +16,12 @@ import 'sahteler.dart';
 const _adres = 'wss://10.0.0.5:8765/telsiz?token=abc&parmakizi=0123456789ABCDEF';
 
 Map<String, dynamic> _durum({
-  List<Map<String, Object?>> yasaklar = const [],
   List<Map<String, Object?>> loglar = const [],
   List<Map<String, Object?>> kullanicilar = const [],
   String mod = 'izleyici',
 }) => {
   'tip': 'admin_durum',
-  'yasaklar': yasaklar,
   'loglar': loglar,
-  'hatali_deneme_siniri': 5,
   'kullanicilar': kullanicilar,
   'ortak_token_modu': mod,
 };
@@ -39,14 +36,6 @@ Map<String, Object?> _adresMesaji(String id, String ad, String rol) => {
   'rol': rol,
   'token': 'TOKEN-$id',
   'adres': 'wss://10.0.0.5:8765/telsiz?parmakizi=ABCDEF0123456789&token=TOKEN-$id',
-};
-
-Map<String, Object?> _yasak(String ip, {bool otomatik = true, int deneme = 0}) => {
-  'ip': ip,
-  'sebep': 'art arda 5 hatalı token',
-  'zaman': 1700000000.0,
-  'otomatik': otomatik,
-  'deneme': deneme,
 };
 
 Map<String, Object?> _log(String seviye, String mesaj, [int t = 1700000000000]) =>
@@ -64,14 +53,10 @@ void main() {
       b.gelsin({'tip': 'hos_geldin', 'rol': 'admin'});
     });
 
-    test('admin_durum günlüğü ve yasakları doldurur', () {
-      b.gelsin(_durum(yasaklar: [_yasak('1.2.3.4', deneme: 7)], loglar: [_log('warn', 'x')]));
+    test('admin_durum günlüğü doldurur', () {
+      b.gelsin(_durum(loglar: [_log('warn', 'x')]));
       expect(k.bagli, isTrue);
-      expect(k.yasaklar.single.ip, '1.2.3.4');
-      expect(k.yasaklar.single.deneme, 7);
-      expect(k.yasaklar.single.otomatik, isTrue);
       expect(k.loglar.single.seviye, LogSeviyesi.uyari);
-      expect(k.hataliDenemeSiniri, 5);
     });
 
     test('canlı log eklenir, en fazla enFazlaLog tutulur', () {
@@ -81,25 +66,15 @@ void main() {
       expect([for (final l in k.loglar) l.mesaj], ['satır 3', 'satır 4', 'satır 5']);
     });
 
-    test('admin_yasaklar listeyi değiştirir', () {
-      b.gelsin(_durum(yasaklar: [_yasak('1.2.3.4')]));
-      b.gelsin({'tip': 'admin_yasaklar', 'yasaklar': <Object>[]});
-      expect(k.yasaklar, isEmpty);
-    });
-
-    test('yasakla / yasagiKaldir / yenile köprüye doğru mesajı yollar', () {
-      k.yasakla(' 10.0.0.9 ');
-      k.yasagiKaldir('1.2.3.4');
+    test('yenile köprüye doğru mesajı yollar', () {
       k.yenile();
-      expect(b.giden.map((m) => m['tip']), ['yasakla', 'yasak_kaldir', 'admin_durum_iste']);
-      expect(b.giden[0]['ip'], '10.0.0.9');
-      expect(b.giden[1]['ip'], '1.2.3.4');
+      expect(b.giden.map((m) => m['tip']), ['admin_durum_iste']);
     });
 
     test('köprüden gelen hata uyarı olur, sonraki güncelleme siler', () {
-      b.gelsin({'tip': 'hata', 'kod': 'gecersiz_ip', 'mesaj': 'geçersiz IP: abc'});
-      expect(k.uyari, 'geçersiz IP: abc');
-      b.gelsin({'tip': 'admin_yasaklar', 'yasaklar': <Object>[]});
+      b.gelsin({'tip': 'hata', 'kod': 'gecersiz_rol', 'mesaj': 'rol geçersiz'});
+      expect(k.uyari, 'rol geçersiz');
+      b.gelsin({'tip': 'admin_kullanicilar', 'kullanicilar': <Object>[]});
       expect(k.uyari, isNull);
     });
 
@@ -145,9 +120,8 @@ void main() {
     });
 
     test('bozuk kayıtlar atlanır', () {
-      b.gelsin({'tip': 'admin_durum', 'yasaklar': [1, {'ip': 5}, _yasak('9.9.9.9')], 'loglar': ['x', {}]});
-      expect(k.yasaklar.single.ip, '9.9.9.9');
-      expect(k.loglar, isEmpty);
+      b.gelsin({'tip': 'admin_durum', 'loglar': ['x', {}, _log('info', 'iyi')]});
+      expect(k.loglar.single.mesaj, 'iyi');
     });
   });
 
@@ -206,7 +180,7 @@ void main() {
       expect((await SharedPreferences.getInstance()).getBool(adminKullaniciModuKaydi), isNull);
     });
 
-    testWidgets('doğru anahtar: bağlanır, anahtar saklanır, günlük ve yasaklar görünür', (t) async {
+    testWidgets('doğru anahtar: bağlanır, anahtar saklanır, günlük görünür, yasak sekmesi yok', (t) async {
       await ac(t);
       await t.enterText(find.byKey(const Key('adminAnahtari')), 'GIZLI');
       await t.tap(find.byKey(const Key('adminGiris')));
@@ -214,43 +188,17 @@ void main() {
       expect(kullanilanAnahtar, 'GIZLI');
       b.gelsin({'tip': 'hos_geldin', 'rol': 'admin'});
       b.gelsin(_durum(
-        yasaklar: [_yasak('1.2.3.4', deneme: 3), _yasak('5.6.7.8', otomatik: false)],
         loglar: [_log('info', 'bilgi satırı'), _log('warn', '1.2.3.4:5555: yanlış token')],
       ));
       await t.pumpAndSettle();
       expect((await SharedPreferences.getInstance()).getString(adminAnahtariKaydi), 'GIZLI');
       expect(find.textContaining('bilgi satırı', findRichText: true), findsOneWidget);
-      expect(find.text('Yasaklar (2)'), findsOneWidget);
+      expect(find.textContaining('Yasaklar'), findsNothing);
 
       await t.tap(find.byKey(const Key('yalnizcaUyari')));
       await t.pump();
       expect(find.textContaining('bilgi satırı', findRichText: true), findsNothing);
       expect(find.textContaining('yanlış token', findRichText: true), findsOneWidget);
-
-      await t.tap(find.text('Yasaklar (2)'));
-      await t.pumpAndSettle();
-      expect(find.byKey(const Key('yasak_1.2.3.4')), findsOneWidget);
-      await t.tap(find.byKey(const Key('kaldir_1.2.3.4')));
-      expect(b.giden.last, {'tip': 'yasak_kaldir', 'ip': '1.2.3.4'});
-    });
-
-    testWidgets('elle yasaklama onay ister', (t) async {
-      await ac(t);
-      await t.enterText(find.byKey(const Key('adminAnahtari')), 'GIZLI');
-      await t.tap(find.byKey(const Key('adminGiris')));
-      await t.pump();
-      b.gelsin({'tip': 'hos_geldin', 'rol': 'admin'});
-      b.gelsin(_durum());
-      await t.pumpAndSettle();
-      await t.tap(find.text('Yasaklar (0)'));
-      await t.pumpAndSettle();
-      await t.enterText(find.byKey(const Key('yasakIp')), '10.0.0.9');
-      await t.tap(find.byKey(const Key('yasakla')));
-      await t.pumpAndSettle();
-      expect(b.giden.where((m) => m['tip'] == 'yasakla'), isEmpty); // onaydan önce gitmez
-      await t.tap(find.byKey(const Key('yasakOnay')));
-      await t.pumpAndSettle();
-      expect(b.giden.last, {'tip': 'yasakla', 'ip': '10.0.0.9'});
     });
 
     testWidgets('yanlış anahtar: giriş formuna hata ile dönülür, anahtar saklanmaz', (t) async {

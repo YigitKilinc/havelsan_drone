@@ -121,31 +121,17 @@ def test_yanlis_token_reddedilir():
     calistir(s)
 
 
-def test_art_arda_yanlis_token_adresi_suresiz_yasaklar():
+def test_art_arda_yanlis_token_ip_yasaklamaz():
     async def s(port, kopru, ros):
-        for _ in range(3):
+        for _ in range(10):  # ip yasağı yok: yanlış denemeler doğru token'ı hiç engellemez
             t = await Telefon().baglan(port)
             assert (await t.merhaba(token='yanlis'))['mesaj'] == 'token yanlış'
             t.kapat()
-        assert '127.0.0.1' in kopru.yasaklar and kopru.yasaklar['127.0.0.1'].otomatik
-        await asyncio.sleep(0.3)  # süre dolmaz: doğru token bile yasak kalkana kadar reddedilir
         t = await Telefon().baglan(port)
-        m = await t.merhaba(token='T')
-        assert m['kod'] == 'yetkisiz' and 'yasaklandı' in m['mesaj']
-        assert kopru.yasaklar['127.0.0.1'].deneme == 1
+        assert (await t.merhaba(token='T'))['tip'] == 'hos_geldin'
+        assert not hasattr(kopru, 'yasaklar')
         t.kapat()
-    calistir(s, hatali_deneme_siniri=3)
-
-
-def test_dogru_token_hata_sayacini_sifirlar():
-    async def s(port, kopru, ros):
-        for token in ('yanlis', 'T', 'yanlis', 'T'):
-            t = await Telefon().baglan(port)
-            m = await t.merhaba(token=token)
-            assert m['tip'] == ('hos_geldin' if token == 'T' else 'hata')
-            t.kapat()
-            await bir_an()
-    calistir(s, hatali_deneme_siniri=2)
+    calistir(s)
 
 
 def test_baglanti_siniri_asilinca_503():
@@ -482,22 +468,26 @@ def test_aciklama_ve_ses_parcasi():
     assert ses_parcasi_coz(struct.pack('<II', 7, 3) + b'\x01') is None  # tek bayt pcm
 
 
-# yönetici: günlük, yasak listesi, yasak kaldırma/koyma
+# yönetici: günlük ve kullanıcı yönetimi
 async def yonetici(port, token='A'):
     t = await Telefon().baglan(port)
     t.yolla('merhaba', surum=1, admin_token=token, rol='admin', cihaz='admin')
     return t
 
 
-def test_yonetici_yanlis_anahtarla_girilemez_ve_ayni_sayaca_yazilir():
+def test_yonetici_yanlis_anahtarla_girilemez_ama_operator_kopmaz():
     async def s(port, kopru, ros):
-        for _ in range(2):
+        op = await Telefon().baglan(port)
+        assert (await op.merhaba())['rol'] == 'operator'
+        for _ in range(6):
             t = await yonetici(port, 'yanlis')
             m = await t.al()
             assert m['kod'] == 'yetkisiz' and 'yönetici anahtarı' in m['mesaj']
             t.kapat()
-        assert '127.0.0.1' in kopru.yasaklar
-    calistir(s, admin_token='A', hatali_deneme_siniri=2)
+        await bir_an()
+        assert kopru.operator is not None and ros.acil == 0  # aynı telefondaki operatör bağlantısı yaşıyor
+        op.kapat()
+    calistir(s, admin_token='A')
 
 
 def test_yonetici_kapaliysa_reddedilir():
@@ -512,7 +502,7 @@ def test_yonetici_acilista_durum_ve_canli_log_alir():
         a = await yonetici(port)
         assert (await a.al())['tip'] == 'hos_geldin'
         d = await a.al()
-        assert d['tip'] == 'admin_durum' and d['yasaklar'] == []
+        assert d['tip'] == 'admin_durum' and 'yasaklar' not in d
         assert any('bağlandı: admin' in k['mesaj'] for k in d['loglar'])
         t = await Telefon().baglan(port)
         await t.merhaba(token='yanlis')
@@ -521,61 +511,13 @@ def test_yonetici_acilista_durum_ve_canli_log_alir():
     calistir(s, admin_token='A')
 
 
-def test_yonetici_yasakli_adresten_girip_yasagi_kaldirabilir():
-    async def s(port, kopru, ros):
-        for _ in range(2):
-            t = await Telefon().baglan(port)
-            await t.merhaba(token='yanlis')
-            t.kapat()
-        assert '127.0.0.1' in kopru.yasaklar
-        a = await yonetici(port)  # aynı (yasaklı) adres; doğru yönetici anahtarı yasağı aşar
-        assert (await a.al())['tip'] == 'hos_geldin'
-        d = await a.bekle('admin_durum')
-        assert [y['ip'] for y in d['yasaklar']] == ['127.0.0.1'] and d['yasaklar'][0]['otomatik']
-        a.yolla('yasak_kaldir', ip='127.0.0.1')
-        assert (await a.bekle('admin_yasaklar'))['yasaklar'] == []
-        t = await Telefon().baglan(port)  # artık normal kullanıcı da girer
-        assert (await t.merhaba(token='T'))['tip'] == 'hos_geldin'
-    calistir(s, admin_token='A', hatali_deneme_siniri=2)
-
-
-def test_yonetici_ip_yasaklar_baglantiyi_koparir_ve_yasak_yeniden_acilista_korunur(tmp_path):
-    dosya = tmp_path / 'yasaklar.json'
-
-    async def s(port, kopru, ros):
-        a = await yonetici(port)
-        await a.bekle('admin_durum')
-        t = await Telefon().baglan(port)
-        assert (await t.merhaba())['tip'] == 'hos_geldin'
-        a.yolla('yasakla', ip='127.0.0.1')
-        assert [y['ip'] for y in (await a.bekle('admin_yasaklar'))['yasaklar']] == ['127.0.0.1']
-        assert (await t.bekle('__kapandi__'))['kod'] == 1008  # bağlı kullanıcı atıldı
-        assert (await a.al())['tip'] in ('admin_log', 'pong')  # yönetici oturumu açık kaldı
-        assert oct(dosya.stat().st_mode & 0o777) == '0o600'
-        kopru2 = Kopru(SahteRos(), token='T', yasak_dosyasi=dosya)
-        assert kopru2.yasaklar['127.0.0.1'].sebep.startswith('yönetici elle')
-        kopru2.kapat()
-    calistir(s, admin_token='A', yasak_dosyasi=dosya)
-
-
-def test_yonetici_gecersiz_ip_ve_olmayan_yasak_hata_verir():
-    async def s(port, kopru, ros):
-        a = await yonetici(port)
-        await a.bekle('admin_durum')
-        a.yolla('yasakla', ip='abc')
-        assert (await a.bekle('hata'))['kod'] == 'gecersiz_ip'
-        a.yolla('yasak_kaldir', ip='10.0.0.9')
-        assert (await a.bekle('hata'))['kod'] == 'yasak_yok'
-    calistir(s, admin_token='A')
-
-
 def test_normal_kullanici_yonetici_komutu_veremez():
     async def s(port, kopru, ros):
         t = await Telefon().baglan(port)
         await t.merhaba()
-        t.yolla('yasakla', ip='10.0.0.9')
+        t.yolla('kullanici_ekle', ad='Ali', rol='yonetici')
         assert (await t.bekle('hata'))['kod'] == 'admin_gerekli'
-        assert '10.0.0.9' not in kopru.yasaklar
+        assert kopru.kullanicilar == {}
     calistir(s, admin_token='A')
 
 
@@ -677,29 +619,27 @@ def test_ortak_token_gecis_modlari():
     async def kapali_modu(port, kopru, ros):
         a = await yonetici_hazir(port)
         op = await kullanici_olustur(a, 'Ali', 'operator')
-        for _ in range(4):  # sınırın (2) üstünde: ortak token tahmin değil, ip yasaklanmaz
-            t, m = await kisi(port, 'T')
-            assert m['kod'] == 'yetkisiz' and 'ortak token kapalı' in m['mesaj']
-            t.kapat()
-        assert kopru.yasaklar == {}
+        t, m = await kisi(port, 'T')
+        assert m['kod'] == 'yetkisiz' and 'ortak token kapalı' in m['mesaj']
+        t.kapat()
         t, m = await kisi(port, op['token'])  # kişisel token çalışır
         assert m['rol'] == 'operator'
         t.kapat()
-    calistir(kapali_modu, ortak_token_modu='kapali', admin_token='A', hatali_deneme_siniri=2)
+    calistir(kapali_modu, ortak_token_modu='kapali', admin_token='A')
 
 
-def test_varsayilan_ortak_token_modu_izleyicidir_ve_gecersiz_mod_reddedilir():
+def test_varsayilan_ortak_token_modu_operatordur_ve_gecersiz_mod_reddedilir():
     async def s(port, kopru, ros):
-        assert kopru.ortak_token_modu == 'izleyici'
+        assert kopru.ortak_token_modu == 'operator'
         t, m = await kisi(port, 'T')
-        assert m['rol'] == 'izleyici'
+        assert m['rol'] == 'operator'  # tek kişilik kullanım: ortak token komut verebilir
         t.kapat()
-    calistir(s, ortak_token_modu='izleyici')
+    calistir(s)
     with pytest.raises(ValueError):
         Kopru(SahteRos(), ortak_token_modu='herkes')
     assert Kopru.__init__.__defaults__ is not None
     import inspect
-    assert inspect.signature(Kopru.__init__).parameters['ortak_token_modu'].default == 'izleyici'
+    assert inspect.signature(Kopru.__init__).parameters['ortak_token_modu'].default == 'operator'
 
 
 def test_kullanici_listesi_kalicidir_token_listede_ve_logda_yoktur(tmp_path):
@@ -744,7 +684,7 @@ def test_kisisel_adres_ortak_tabana_kullanici_tokeni_eklenir():
     calistir(s, admin_token='A', adres_tabani='wss://10.0.0.5:8765/telsiz?parmakizi=ABCDEF0123456789')
 
 
-def test_token_iptali_oturumu_atar_drone_durur_ip_yasaklanmaz():
+def test_token_iptali_oturumu_atar_drone_durur():
     async def s(port, kopru, ros):
         a = await yonetici_hazir(port)
         u = await kullanici_olustur(a, 'Ali', 'operator')
@@ -757,12 +697,10 @@ def test_token_iptali_oturumu_atar_drone_durur_ip_yasaklanmaz():
         assert (await t.bekle('__kapandi__'))['kod'] == 1008
         await bir_an()
         assert ros.acil == 1  # komut vermiş operatörün oturumu düştü: güvenlik için drone durdu
-        for _ in range(4):  # sınırın (2) üstünde denemeler: iptal edilmiş token ip yasağına sayılmaz
-            t, m = await kisi(port, u['token'])
-            assert m['kod'] == 'yetkisiz' and 'iptal edildi' in m['mesaj']
-            t.kapat()
-        assert kopru.yasaklar == {}
-    calistir(s, admin_token='A', hatali_deneme_siniri=2)
+        t, m = await kisi(port, u['token'])
+        assert m['kod'] == 'yetkisiz' and 'iptal edildi' in m['mesaj']
+        t.kapat()
+    calistir(s, admin_token='A')
 
 
 def test_token_yenile_eskisini_oldurur_yenisini_acar_iptali_kaldirir():
@@ -781,7 +719,7 @@ def test_token_yenile_eskisini_oldurur_yenisini_acar_iptali_kaldirir():
         t, m = await kisi(port, yeni['token'])
         assert m['rol'] == 'operator'
         t.kapat()
-    calistir(s, admin_token='A', hatali_deneme_siniri=0)
+    calistir(s, admin_token='A')
 
 
 def test_rol_degisince_oturum_kapanir_yeni_rolle_girer_yonetici_kendi_tokeniyle_yonetir():
@@ -814,43 +752,16 @@ def test_rol_degisince_oturum_kapanir_yeni_rolle_girer_yonetici_kendi_tokeniyle_
         m = await t.al()
         assert m['kod'] == 'yetkisiz' and 'yönetici yetkisi' in m['mesaj']
         t.kapat()
-    calistir(s, admin_token='A', hatali_deneme_siniri=0)
+    calistir(s, admin_token='A')
 
 
-def test_operator_tokeniyle_yonetici_istemek_ip_sayacina_yazilir():
+def test_operator_tokeniyle_yonetici_olunamaz():
     async def s(port, kopru, ros):
         a = await yonetici_hazir(port)
         u = await kullanici_olustur(a, 'Ali', 'operator')
-        for _ in range(2):
-            t = await Telefon().baglan(port)
-            t.yolla('merhaba', surum=1, token=u['token'], rol='admin', cihaz='x')
-            assert (await t.al())['kod'] == 'yetkisiz'
-            t.kapat()
-        assert '127.0.0.1' in kopru.yasaklar
-    calistir(s, admin_token='A', hatali_deneme_siniri=2)
-
-
-def test_ban_ip_iptal_token_ayri_calisir():
-    async def s(port, kopru, ros):
-        a = await yonetici_hazir(port)
-        u = await kullanici_olustur(a, 'Ali', 'operator')
-        a.yolla('yasakla', ip='127.0.0.1')
-        await a.bekle('admin_yasaklar')
-        assert kopru.kullanicilar[u['id']].iptal is False  # ban kullanıcıyı iptal etmez
-        t, m = await kisi(port, u['token'])
-        assert m['kod'] == 'yetkisiz' and 'yasaklandı' in m['mesaj']  # geçerli token ip yasağını aşamaz
-        t.kapat()
-        a.yolla('yasak_kaldir', ip='127.0.0.1')
-        await a.bekle('admin_yasaklar')
-        t, m = await kisi(port, u['token'])
-        assert m['rol'] == 'operator'
-        t.kapat()
-        await bir_an()
-        a.yolla('kullanici_iptal', id=u['id'])
-        await a.bekle('admin_kullanicilar')
-        assert kopru.yasaklar == {}  # iptal ip yasağı koymaz
-        t, m = await kisi(port, u['token'])
-        assert 'iptal edildi' in m['mesaj']
+        t = await Telefon().baglan(port)
+        t.yolla('merhaba', surum=1, token=u['token'], rol='admin', cihaz='x')
+        assert (await t.al())['kod'] == 'yetkisiz'
         t.kapat()
     calistir(s, admin_token='A')
 

@@ -67,7 +67,12 @@ class SohbetKontrolcusu extends ChangeNotifier {
   SohbetMesaji? _akan;
   int _sayac = 0;
 
-  bool get bekliyor => _akan != null;
+  /// akan cevaba ilk adım geldi mi (komut anlaşıldı, drone yürütüyor)?
+  bool _kabulEdildi = false;
+
+  /// yalnızca komut anlaşılana kadar true; drone yürütürken false: operatör uçuş
+  /// sırasında "dur" ya da yeni komut verebilir
+  bool get bekliyor => _akan != null && !_kabulEdildi;
 
   /// Köprünün bu telefona verdiği kimlik/rol; bilinmiyorsa (henüz bağlanmadı, HTTP servisi) null.
   OturumBilgisi? get oturum => _oturumKaynagi?.oturum.value;
@@ -75,7 +80,7 @@ class SohbetKontrolcusu extends ChangeNotifier {
   // servis (SohbetServisi) ile OturumBilgisiVeren ilişkisiz arayüzler: dart tür yükseltmez, açık dönüşüm gerekir
   OturumBilgisiVeren? get _oturumKaynagi => servis is OturumBilgisiVeren ? servis as OturumBilgisiVeren : null;
 
-  /// Köprü erişimi reddettiyse (iptal edilmiş token, yasak…) mesajı.
+  /// Köprü erişimi reddettiyse (iptal edilmiş token…) mesajı.
   String? get erisimHatasi => _oturumKaynagi?.erisimHatasi.value;
 
   /// Mikrofon, yazma ve gönderme açık mı. Rol henüz bilinmiyorsa açık (köprü yine de denetler).
@@ -264,6 +269,14 @@ class SohbetKontrolcusu extends ChangeNotifier {
     metin.clear();
     uyari = null;
 
+    // önceki görev hâlâ yürütülüyorsa baloncuğunu kapat: yeni komut onun yerine geçer
+    final onceki = _akan;
+    if (onceki != null) {
+      await _abonelik?.cancel();
+      _bitir(onceki, MesajDurumu.tamam);
+    }
+    _kabulEdildi = false;
+
     final id = '${DateTime.now().microsecondsSinceEpoch}_${_sayac++}';
     final soru = SohbetMesaji(id: 'k$id', rol: MesajRolu.kullanici, satirlar: [temiz], kaynak: kaynak);
     final cevap = SohbetMesaji(id: 'a$id', rol: MesajRolu.asistan, durum: MesajDurumu.akiyor);
@@ -279,6 +292,7 @@ class SohbetKontrolcusu extends ChangeNotifier {
     var yeniSatir = true;
     _abonelik = servis.gonder(id: id, mesaj: temiz, kaynak: kaynak).listen(
       (o) {
+        if (_akan == cevap && (o is AdimOlayi || o is ParcaOlayi)) _kabulEdildi = true;
         switch (o) {
           case AdimOlayi(:final metin):
             _oku(cevap);

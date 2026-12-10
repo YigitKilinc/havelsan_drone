@@ -1,38 +1,5 @@
 library;
 
-/// Köprünün yasakladığı bir IP (admin_durum / admin_yasaklar mesajları).
-class YasakKaydi {
-  const YasakKaydi({
-    required this.ip,
-    required this.sebep,
-    required this.zaman,
-    required this.otomatik,
-    required this.deneme,
-  });
-
-  final String ip;
-  final String sebep;
-  final DateTime zaman;
-
-  /// true: art arda hatalı token yüzünden köprü yasakladı; false: yönetici elle yasakladı.
-  final bool otomatik;
-
-  /// Yasaklıyken kapıyı çalma sayısı.
-  final int deneme;
-
-  static YasakKaydi? fromJson(Object? j) {
-    if (j is! Map || j['ip'] is! String) return null;
-    final saniye = j['zaman'];
-    return YasakKaydi(
-      ip: j['ip'] as String,
-      sebep: j['sebep'] is String ? j['sebep'] as String : '',
-      zaman: DateTime.fromMillisecondsSinceEpoch(saniye is num ? (saniye * 1000).round() : 0),
-      otomatik: j['otomatik'] == true,
-      deneme: j['deneme'] is int ? j['deneme'] as int : 0,
-    );
-  }
-}
-
 enum LogSeviyesi { bilgi, uyari, hata }
 
 /// Köprünün günlüğünden bir satır (admin_durum.loglar / admin_log).

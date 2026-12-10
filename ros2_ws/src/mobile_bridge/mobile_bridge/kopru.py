@@ -4,7 +4,6 @@
 
 import asyncio
 import hmac
-import ipaddress
 import itertools
 import json
 import os
@@ -32,7 +31,7 @@ class RosArayuzu(Protocol):
     def iptal_yayinla(self) -> None: ...  # parser: bekleyen (llm'deki) cümleleri yayınlama
 
 
-ADMIN_TIPLERI = frozenset({'admin_durum_iste', 'yasakla', 'yasak_kaldir', 'kullanici_ekle', 'kullanici_rol',
+ADMIN_TIPLERI = frozenset({'admin_durum_iste', 'kullanici_ekle', 'kullanici_rol',
                            'kullanici_iptal', 'token_yenile', 'kullanici_adresi_iste'})
 ADMIN_ROLU = 'admin'  # oturum rolü (telefondan istenen ve yönetici ekranının kullandığı)
 # kullanıcı rolleri (token'a bağlı üst sınır): yonetici >= operator >= izleyici
@@ -56,15 +55,6 @@ class Kullanici:
 
 
 @dataclass
-class Yasak:
-    ip: str
-    sebep: str
-    zaman: float  # epoch saniye
-    otomatik: bool  # True = art arda hatalı token, False = yönetici elle yasakladı
-    deneme: int = 0  # yasaklıyken kapıyı çalma sayısı
-
-
-@dataclass
 class PttKaydi:
     yalnizca_stt: bool
     pcm: bytearray = field(default_factory=bytearray)
@@ -81,7 +71,7 @@ class Oturum:
     rol: str = ''  # '' = henüz merhaba yok
     cihaz: str = '?'
     komut_verdi: bool = False
-    yonetici_hazir: bool = False  # admin_durum gönderildi: canlı günlük/yasak akışı başlayabilir
+    yonetici_hazir: bool = False  # admin_durum gönderildi: canlı günlük akışı başlayabilir
     kullanici_id: str = ''  # kişisel token ile girdiyse hangi kullanıcı ('' = ortak token / yönetici anahtarı)
     kullanici_ad: str = ''
     ptt: Dict[int, PttKaydi] = field(default_factory=dict)
@@ -103,9 +93,8 @@ class Kopru:
                  en_uzun_konusma_s: float = 30.0, baglanti_koparsa_dur: bool = True,
                  olum_s: float = 3.0, merhaba_s: float = 5.0, komut_bekleme_s: float = 20.0,
                  bitis_sessizlik_s: float = 1.5, acil_onay_s: float = 2.0,
-                 hatali_deneme_siniri: int = 5, admin_token: str = '',
-                 yasak_dosyasi: Optional[Path] = None, gunluk_boyutu: int = 500,
-                 kullanici_dosyasi: Optional[Path] = None, ortak_token_modu: str = 'izleyici',
+                 admin_token: str = '', gunluk_boyutu: int = 500,
+                 kullanici_dosyasi: Optional[Path] = None, ortak_token_modu: str = 'operator',
                  adres_tabani: str = '', saat=time.monotonic):
         if ortak_token_modu not in ORTAK_TOKEN_MODLARI:
             raise ValueError(f'ortak_token_modu {ORTAK_TOKEN_MODLARI} olmalı: {ortak_token_modu!r}')
@@ -113,7 +102,7 @@ class Kopru:
         self._dis_log = log
         self.log = self._logla  # her kayıt hem terminale, hem yönetici günlüğüne gider
         self.admin_token = admin_token  # boş = yönetici arayüzü kapalı
-        # geçiş: ortak token (`token`) artık yalnızca izleyici; 'operator' = eski davranış, 'kapali' = reddet
+        # ortak token (`token`): 'operator' = komut verebilir (varsayılan), 'izleyici' = yalnızca izler, 'kapali' = reddet
         self.ortak_token_modu = ortak_token_modu
         self.adres_tabani = adres_tabani  # 'wss://ip:port/yol?parmakizi=..' (token'sız): kişisel adres için
         self.kullanicilar: Dict[str, Kullanici] = {}
@@ -126,12 +115,6 @@ class Kopru:
         self.komut_bekleme_s, self.bitis_sessizlik_s, self.acil_onay_s = (
             komut_bekleme_s, bitis_sessizlik_s, acil_onay_s)
         self._saat = saat
-        # token deneme-yanılma koruması: art arda hatalı deneme sınırı aşılınca ip, bir yönetici
-        # yasağı kaldırana kadar yasaklanır (süre dolunca kendiliğinden açılmaz)
-        self.hatali_deneme_siniri = hatali_deneme_siniri
-        self._hatalar: Dict[str, int] = {}
-        self.yasaklar: Dict[str, Yasak] = {}
-        self._yasak_dosyasi = yasak_dosyasi
         self.oturumlar: List[Oturum] = []
         self.operator: Optional[Oturum] = None
         self.aktif: Optional[Tur] = None
@@ -139,7 +122,6 @@ class Kopru:
         self._sayac = itertools.count(1)
         self._gorevler = set()
         self._stt_havuzu = ThreadPoolExecutor(max_workers=1, thread_name_prefix='telsiz_stt')
-        self._yasaklari_yukle()  # oturumlar/gunluk hazır olduktan sonra (hata günlüğe yazabilir)
         self._kullanicilari_yukle()
 
     # gönderim
@@ -154,7 +136,7 @@ class Kopru:
             if o.rol and o.rol != ADMIN_ROLU:
                 self._yolla(o, tip, **alanlar)
 
-    # günlük, yasaklar ve yönetici arayüzü
+    # günlük ve yönetici arayüzü
     def _logla(self, seviye: str, mesaj: str):
         kayit = {'t': int(time.time() * 1000), 'seviye': seviye, 'mesaj': mesaj}
         self.gunluk.append(kayit)
@@ -165,20 +147,6 @@ class Kopru:
         for o in self.oturumlar:
             if o.rol == ADMIN_ROLU and o.yonetici_hazir:
                 self._yolla(o, tip, **alanlar)
-
-    def yasak_listesi(self) -> List[Dict[str, Any]]:
-        return [asdict(y) for y in sorted(self.yasaklar.values(), key=lambda y: -y.zaman)]
-
-    def _yasaklari_yukle(self):
-        if self._yasak_dosyasi is None or not self._yasak_dosyasi.is_file():
-            return
-        try:
-            for k in json.loads(self._yasak_dosyasi.read_text()):
-                y = Yasak(str(k['ip']), str(k.get('sebep', '')), float(k.get('zaman', 0)),
-                          bool(k.get('otomatik', False)), int(k.get('deneme', 0)))
-                self.yasaklar[y.ip] = y
-        except (OSError, ValueError, KeyError, TypeError) as e:
-            self.log('warn', f'yasak listesi okunamadı ({self._yasak_dosyasi}): {e}')
 
     def _json_kaydet(self, yol: Optional[Path], veri: Any, ne: str):
         """yalnızca sahibine okunur, atomik (geçici dosya + replace) yazım"""
@@ -194,33 +162,7 @@ class Kopru:
         except OSError as e:
             self.log('warn', f'{ne} yazılamadı ({yol}): {e}')
 
-    def _yasaklari_kaydet(self):
-        self._json_kaydet(self._yasak_dosyasi, self.yasak_listesi(), 'yasak listesi')
-
-    def yasakla(self, ip: str, sebep: str, otomatik: bool = False):
-        if ip in self.yasaklar:
-            return
-        self.yasaklar[ip] = Yasak(ip, sebep, time.time(), otomatik)
-        self._hatalar.pop(ip, None)
-        self._yasaklari_kaydet()
-        self.log('warn', f'🚫 {ip} yasaklandı: {sebep}')
-        for o in list(self.oturumlar):  # bağlı olanları at (yönetici oturumları hariç)
-            if o.rol and o.rol != ADMIN_ROLU and getattr(o.ws, 'ip', None) == ip:
-                g = asyncio.ensure_future(o.ws.kapat(1008, 'yasaklandı'))
-                self._gorevler.add(g)
-                g.add_done_callback(self._gorevler.discard)
-        self._yoneticilere('admin_yasaklar', yasaklar=self.yasak_listesi())
-
-    def yasagi_kaldir(self, ip: str) -> bool:
-        if self.yasaklar.pop(ip, None) is None:
-            return False
-        self._hatalar.pop(ip, None)
-        self._yasaklari_kaydet()
-        self.log('info', f'✅ {ip} yasağı kaldırıldı')
-        self._yoneticilere('admin_yasaklar', yasaklar=self.yasak_listesi())
-        return True
-
-    # kişisel kullanıcılar (token'a bağlı rol; ip'ye bakılmaz, yasaklardan bağımsızdır)
+    # kişisel kullanıcılar (token'a bağlı rol; ip'ye bakılmaz)
     def _kullanicilari_yukle(self):
         if self._kullanici_dosyasi is None or not self._kullanici_dosyasi.is_file():
             return
@@ -315,8 +257,7 @@ class Kopru:
             self._kullanici_adres_yolla(oturum, u)
 
     def _admin_durumu(self, oturum: Oturum):
-        self._yolla(oturum, 'admin_durum', yasaklar=self.yasak_listesi(), loglar=list(self.gunluk)[-200:],
-                    hatali_deneme_siniri=self.hatali_deneme_siniri, kullanicilar=self.kullanici_listesi(),
+        self._yolla(oturum, 'admin_durum', loglar=list(self.gunluk)[-200:], kullanicilar=self.kullanici_listesi(),
                     ortak_token_modu=self.ortak_token_modu)
         oturum.yonetici_hazir = True
 
@@ -328,16 +269,6 @@ class Kopru:
             self._admin_durumu(oturum)
         elif tip in ('kullanici_ekle', 'kullanici_rol', 'kullanici_iptal', 'token_yenile', 'kullanici_adresi_iste'):
             self._admin_kullanici_mesaji(oturum, tip, m)
-        elif tip in ('yasakla', 'yasak_kaldir'):
-            try:
-                ip = str(ipaddress.ip_address(str(m.get('ip', '')).strip()))
-            except ValueError:
-                self._yolla(oturum, 'hata', kod='gecersiz_ip', mesaj=f"geçersiz IP: {str(m.get('ip', ''))[:45]}")
-                return
-            if tip == 'yasakla':
-                self.yasakla(ip, f'yönetici elle yasakladı (#{oturum.no})')
-            elif not self.yasagi_kaldir(ip):
-                self._yolla(oturum, 'hata', kod='yasak_yok', mesaj=f'{ip} yasaklı değil')
         elif tip != 'merhaba':
             self._yolla(oturum, 'hata', kod='bilinmeyen_tip', mesaj=f'bilinmeyen mesaj: {tip}')
 
@@ -380,26 +311,15 @@ class Kopru:
                                            mesaj=f'protokol sürümü {PROTOKOL_SURUMU} gerekli'))
             await ws.kapat(1002)
             return False
-        ip = getattr(ws, 'ip', ws.uzak)
         istenen = m.get('rol', 'operator')
         yonetici = istenen == ADMIN_ROLU
         sonuc, kullanici, tavan, etiket = self._kimlik_coz(m)
-        yonetici_gecerli = yonetici and sonuc == 'ok'
-        yasak = self.yasaklar.get(ip)
-        if yasak is not None and not yonetici_gecerli:  # doğru yönetici girişi yasağı aşar (kilitlenmesin)
-            yasak.deneme += 1
-            if yasak.deneme == 1 or yasak.deneme % 50 == 0:  # sürekli çalan kapı günlüğü doldurmasın
-                self.log('warn', f'#{oturum.no} {ws.uzak}: yasaklı adres reddedildi ({yasak.deneme}. deneme)')
-            await ws.metin_gonder(json_yaz('hata', kod='yetkisiz', mesaj='bu adres yasaklandı; '
-                                           'yönetici yasağı kaldırana kadar bağlanamaz'))
-            await ws.kapat(1008)
-            return False
         if sonuc == 'admin_kapali':
             await ws.metin_gonder(json_yaz('hata', kod='admin_kapali', mesaj='yönetici arayüzü kapalı '
                                            '(köprü admin_token ile başlatılmamış, yönetici kullanıcı yok)'))
             await ws.kapat(1008)
             return False
-        if sonuc in ('iptal', 'kapali'):  # bilinen ama geçersiz anahtar: tahmin değil, ip yasağına sayılmaz
+        if sonuc in ('iptal', 'kapali'):  # bilinen ama geçersiz anahtar
             ne = kullanici.ad if kullanici else 'ortak token'
             if sonuc == 'iptal':
                 sebep = 'bu kullanıcının erişimi iptal edildi; yöneticiden yeni QR isteyin'
@@ -412,19 +332,11 @@ class Kopru:
             await ws.metin_gonder(json_yaz('hata', kod='yetkisiz', mesaj=sebep))
             await ws.kapat(1008)
             return False
-        if sonuc != 'ok':  # yanlış anahtar: ip başına say, sınırda yasakla
-            sayi = self._hatalar.get(ip, 0) + 1
-            if self.hatali_deneme_siniri and sayi >= self.hatali_deneme_siniri:
-                self.log('warn', f'#{oturum.no} {ws.uzak}: yanlış {etiket} ({sayi}. deneme)')
-                self.yasakla(ip, f'art arda {sayi} hatalı {etiket}', otomatik=True)
-            else:
-                self._hatalar[ip] = sayi
-                self.log('warn', f'#{oturum.no} {ws.uzak}: yanlış {etiket}, reddedildi '
-                                 f'({sayi}/{self.hatali_deneme_siniri or "∞"})')
+        if sonuc != 'ok':  # yanlış anahtar: yalnızca reddet (ip yasağı yok)
+            self.log('warn', f'#{oturum.no} {ws.uzak}: yanlış {etiket}, reddedildi')
             await ws.metin_gonder(json_yaz('hata', kod='yetkisiz', mesaj=f'{etiket} yanlış'))
             await ws.kapat(1008)
             return False
-        self._hatalar.pop(ip, None)
         oturum.cihaz = str(m.get('cihaz', '?'))[:40]
         if kullanici is not None:
             oturum.kullanici_id, oturum.kullanici_ad = kullanici.id, kullanici.ad

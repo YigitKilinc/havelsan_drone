@@ -7,7 +7,7 @@ import '../durum/modeller.dart';
 import '../protokol/baglanti_adresi.dart';
 import 'admin_modelleri.dart';
 
-/// Yönetici ekranının durumu: köprünün günlüğü ve yasak listesi, yasaklama/kaldırma komutları.
+/// Yönetici ekranının durumu: köprünün günlüğü ve kişisel kullanıcı yönetimi.
 /// Köprüye 'admin' rolüyle bağlanır; drone'a komut gönderemez.
 class AdminKontrolcusu extends ChangeNotifier {
   AdminKontrolcusu({required this.baglanti, required this.adres, this.enFazlaLog = 1000});
@@ -18,7 +18,6 @@ class AdminKontrolcusu extends ChangeNotifier {
 
   /// Eskiden yeniye.
   final List<LogKaydi> loglar = [];
-  List<YasakKaydi> yasaklar = const [];
   List<KullaniciKaydi> kullanicilar = const [];
 
   /// 'izleyici' | 'operator' | 'kapali': ortak token'ın geçiş modu (köprü parametresi).
@@ -27,9 +26,8 @@ class AdminKontrolcusu extends ChangeNotifier {
   /// Köprünün son verdiği kişisel adres (ekleme/yenileme/adres isteme cevabı); ekran gösterince temizler.
   KullaniciAdresi? verilenAdres;
 
-  /// Son işlemin (ör. geçersiz IP) köprüden dönen hatası; sonraki başarılı işlemde silinir.
+  /// Son işlemin (ör. geçersiz rol) köprüden dönen hatası; sonraki başarılı işlemde silinir.
   String? uyari;
-  int? hataliDenemeSiniri;
 
   StreamSubscription<Map<String, dynamic>>? _abonelik;
 
@@ -49,8 +47,6 @@ class AdminKontrolcusu extends ChangeNotifier {
         loglar
           ..clear()
           ..addAll(_liste(m['loglar'], LogKaydi.fromJson));
-        yasaklar = _liste(m['yasaklar'], YasakKaydi.fromJson);
-        hataliDenemeSiniri = m['hatali_deneme_siniri'] as int?;
         kullanicilar = _liste(m['kullanicilar'], KullaniciKaydi.fromJson);
         ortakTokenModu = m['ortak_token_modu'] is String ? m['ortak_token_modu'] as String : '';
         uyari = null;
@@ -59,9 +55,6 @@ class AdminKontrolcusu extends ChangeNotifier {
         if (k == null) return;
         loglar.add(k);
         if (loglar.length > enFazlaLog) loglar.removeRange(0, loglar.length - enFazlaLog);
-      case 'admin_yasaklar':
-        yasaklar = _liste(m['yasaklar'], YasakKaydi.fromJson);
-        uyari = null;
       case 'admin_kullanicilar':
         kullanicilar = _liste(m['kullanicilar'], KullaniciKaydi.fromJson);
         uyari = null;
@@ -87,10 +80,6 @@ class AdminKontrolcusu extends ChangeNotifier {
   }
 
   void yenile() => baglanti.gonder('admin_durum_iste');
-
-  void yasakla(String ip) => baglanti.gonder('yasakla', {'ip': ip.trim()});
-
-  void yasagiKaldir(String ip) => baglanti.gonder('yasak_kaldir', {'ip': ip});
 
   void kullaniciEkle(String ad, KullaniciRolu rol) =>
       baglanti.gonder('kullanici_ekle', {'ad': ad.trim(), 'rol': rol.kod});

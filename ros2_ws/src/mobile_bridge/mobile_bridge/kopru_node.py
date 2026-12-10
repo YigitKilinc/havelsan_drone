@@ -58,15 +58,13 @@ class TelsizKoprusu(Node):
         self.host = str(p('host', '0.0.0.0').value)
         self.port = int(p('port', 8765).value)
         self.yol = str(p('yol', '/telsiz').value)
-        token = str(p('token', '').value)
+        token = str(p('token', '1453').value)
         self.token_uretildi = not token
         self.token = token or secrets.token_urlsafe(9)
-        admin_token = str(p('admin_token', '').value)
+        admin_token = str(p('admin_token', '1453').value)
         self.admin_token_uretildi = not admin_token
         self.admin_token = admin_token or secrets.token_urlsafe(12)
-        yasak_dosyasi = str(p('yasak_dosyasi', '').value)
-        self.yasak_dosyasi = Path(yasak_dosyasi).expanduser() if yasak_dosyasi else VARSAYILAN_DIZIN / 'yasaklar.json'
-        self.ortak_token_modu = str(p('ortak_token_modu', 'izleyici').value)
+        self.ortak_token_modu = str(p('ortak_token_modu', 'operator').value)
         if self.ortak_token_modu not in ORTAK_TOKEN_MODLARI:
             raise ValueError(f'ortak_token_modu {ORTAK_TOKEN_MODLARI} olmalı: {self.ortak_token_modu!r}')
         kullanici_dosyasi = str(p('kullanici_dosyasi', '').value)
@@ -108,8 +106,7 @@ class TelsizKoprusu(Node):
             baglanti_koparsa_dur=bool(p('baglanti_koparsa_dur', True).value),
             olum_s=float(p('olum_s', 3.0).value),
             komut_bekleme_s=float(p('komut_bekleme_s', 20.0).value),
-            hatali_deneme_siniri=int(p('hatali_deneme_siniri', 5).value),
-            admin_token=self.admin_token, yasak_dosyasi=self.yasak_dosyasi,
+            admin_token=self.admin_token,
         )
         self.loop = asyncio.new_event_loop()
         self._hazir = threading.Event()
@@ -132,7 +129,7 @@ class TelsizKoprusu(Node):
         self.get_logger().info(f'   {adres}')
         notlar = {'izleyici': 'ortak token YALNIZCA İZLEYİCİ (komut veremez): operatörler için Yönetici ekranından '
                               'kişisel kullanıcı ekleyin',
-                  'operator': 'ortak token operatör yetkili (eski davranış; ortak_token_modu:=izleyici önerilir)',
+                  'operator': 'ortak token operatör yetkili (komut verebilir)',
                   'kapali': 'ortak token KAPALI: yalnızca kişisel kullanıcı token\'ları girer'}
         self.get_logger().info(f'   ({notlar[self.ortak_token_modu]})')
         n = len(self.kopru.kullanicilar)
@@ -143,8 +140,6 @@ class TelsizKoprusu(Node):
         self.get_logger().info(f'🛡 Yönetici anahtarı (uygulamada Yönetici ekranı): {self.admin_token}')
         if self.admin_token_uretildi:
             self.get_logger().info('   (her açılışta değişir; sabit için: -p admin_token:=...)')
-        if self.kopru.yasaklar:
-            self.get_logger().warning(f'🚫 {len(self.kopru.yasaklar)} yasaklı adres yüklendi ({self.yasak_dosyasi})')
         if self.tls:
             self.get_logger().info(f'🔒 TLS açık. Sertifika SHA-256: {okunur_parmak_izi(self.parmak_izi)}')
         else:
