@@ -9,6 +9,7 @@ import '../durum/telsiz_kontrolcusu.dart' show TelsizKontrolcusu;
 import '../geri_bildirim/geri_bildirimci.dart';
 import '../ses/cihaz_tanima.dart';
 import '../ses/mikrofon.dart';
+import 'oturum_bilgisi.dart';
 import 'sohbet_modelleri.dart';
 import 'sohbet_servisi.dart';
 
@@ -25,6 +26,8 @@ class SohbetKontrolcusu extends ChangeNotifier {
     this.dil = 'tr_TR',
   }) : _internetKontrolu = internetKontrolu ?? TelsizKontrolcusu.internetVarMi {
     unawaited(_internetiKontrolEt());
+    _oturumKaynagi?.oturum.addListener(_oturumDegisti);
+    _oturumKaynagi?.erisimHatasi.addListener(_oturumDegisti);
     if (internetAraligi != null) {
       _zamanlayici = Timer.periodic(internetAraligi, (_) => unawaited(_internetiKontrolEt()));
     }
@@ -64,7 +67,48 @@ class SohbetKontrolcusu extends ChangeNotifier {
   SohbetMesaji? _akan;
   int _sayac = 0;
 
-  bool get bekliyor => _akan != null;
+  /// akan cevaba ilk adım geldi mi (komut anlaşıldı, drone yürütüyor)?
+  bool _kabulEdildi = false;
+
+  /// yalnızca komut anlaşılana kadar true; drone yürütürken false: operatör uçuş
+  /// sırasında "dur" ya da yeni komut verebilir
+  bool get bekliyor => _akan != null && !_kabulEdildi;
+
+  /// Köprünün bu telefona verdiği kimlik/rol; bilinmiyorsa (henüz bağlanmadı, HTTP servisi) null.
+  OturumBilgisi? get oturum => _oturumKaynagi?.oturum.value;
+
+  // servis (SohbetServisi) ile OturumBilgisiVeren ilişkisiz arayüzler: dart tür yükseltmez, açık dönüşüm gerekir
+  OturumBilgisiVeren? get _oturumKaynagi => servis is OturumBilgisiVeren ? servis as OturumBilgisiVeren : null;
+
+  /// Köprü erişimi reddettiyse (iptal edilmiş token…) mesajı.
+  String? get erisimHatasi => _oturumKaynagi?.erisimHatasi.value;
+
+  /// Mikrofon, yazma ve gönderme açık mı. Rol henüz bilinmiyorsa açık (köprü yine de denetler).
+  bool get komutVerebilir => erisimHatasi == null && (oturum?.operator ?? true);
+
+  /// Komut kapalıysa kullanıcıya söylenecek neden.
+  String? get komutKapaliNedeni => erisimHatasi != null ? 'Erişim reddedildi: $erisimHatasi' : oturum?.komutKapaliNedeni;
+
+  /// Giriş yapınca/adres değişince bağlantıyı kurar; rol rozeti hemen görünür.
+  Future<void> oturumuAc() async => await _oturumKaynagi?.oturumuAc();
+
+  void _oturumDegisti() {
+    if (!komutVerebilir && (dinliyor || _sunucuSttKullaniliyor)) {
+      // rol dinleme sürerken düştü: yarım kalan kaydı bırak
+      dinliyor = false;
+      _sunucuSttKullaniliyor = false;
+      unawaited(tanima.iptal());
+      unawaited(mikrofon?.kapat());
+    }
+    notifyListeners();
+  }
+
+  bool _komutKapaliysaUyar() {
+    if (komutVerebilir) return false;
+    uyari = komutKapaliNedeni;
+    notifyListeners();
+    return true;
+  }
 
   Future<void> _internetiKontrolEt() async {
     final yeni = await _internetKontrolu();
@@ -103,6 +147,7 @@ class SohbetKontrolcusu extends ChangeNotifier {
   }
 
   Future<void> mikrofonDegistir() async {
+    if (!dinliyor && _komutKapaliysaUyar()) return;
     if (dinliyor) {
       await _dinlemeyiBitir();
     } else {
@@ -214,6 +259,7 @@ class SohbetKontrolcusu extends ChangeNotifier {
   }
 
   Future<void> gonder() async {
+    if (_komutKapaliysaUyar()) return;
     if (dinliyor) await _dinlemeyiBitir();
     final temiz = metin.text.trim();
     if (temiz.isEmpty || bekliyor) return;
@@ -222,6 +268,14 @@ class SohbetKontrolcusu extends ChangeNotifier {
     _sesliGirildi = false;
     metin.clear();
     uyari = null;
+
+    // önceki görev hâlâ yürütülüyorsa baloncuğunu kapat: yeni komut onun yerine geçer
+    final onceki = _akan;
+    if (onceki != null) {
+      await _abonelik?.cancel();
+      _bitir(onceki, MesajDurumu.tamam);
+    }
+    _kabulEdildi = false;
 
     final id = '${DateTime.now().microsecondsSinceEpoch}_${_sayac++}';
     final soru = SohbetMesaji(id: 'k$id', rol: MesajRolu.kullanici, satirlar: [temiz], kaynak: kaynak);
@@ -238,6 +292,7 @@ class SohbetKontrolcusu extends ChangeNotifier {
     var yeniSatir = true;
     _abonelik = servis.gonder(id: id, mesaj: temiz, kaynak: kaynak).listen(
       (o) {
+        if (_akan == cevap && (o is AdimOlayi || o is ParcaOlayi)) _kabulEdildi = true;
         switch (o) {
           case AdimOlayi(:final metin):
             _oku(cevap);
@@ -320,6 +375,8 @@ class SohbetKontrolcusu extends ChangeNotifier {
 
   @override
   void dispose() {
+    _oturumKaynagi?.oturum.removeListener(_oturumDegisti);
+    _oturumKaynagi?.erisimHatasi.removeListener(_oturumDegisti);
     _zamanlayici?.cancel();
     unawaited(_abonelik?.cancel());
     unawaited(tanima.iptal());

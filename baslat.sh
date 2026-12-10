@@ -8,6 +8,11 @@
 #   ./baslat.sh durdur           # Tüm çalışan süreçleri ve tmux oturumunu kapat
 #   ./baslat.sh durum            # Çalışan bileşenlerin sağlık durumunu göster
 #   ./baslat.sh derle            # ROS 2 paketlerini derle
+#   ./baslat.sh qr               # Telefona bağlanma QR'ı (ortak token) terminalde göster
+#   ./baslat.sh qr Ali           # Ali'ye özel QR (kişisel token ve rol); ad ya da id
+#   ./baslat.sh qr Ali --png     # QR'ı terminal yerine görsel olarak aç
+#   ./baslat.sh kullanicilar     # Kişisel kullanıcıları listele (ad, rol, id)
+#   ./baslat.sh qr-kur           # QR için gereken 'qrcode' paketini proje içine (.qr_venv) kur
 #   ./baslat.sh --help           # Tüm seçenekleri göster
 #
 # Ortam değişkeni seçenekleri:
@@ -18,8 +23,14 @@
 #   WEB_TELSIZ=1|0               iPhone/PC tarayıcı arayüzü, port 8090 (varsayılan: 1 — açık)
 #   TOKEN=1453                   Sabit telsiz token'ı (varsayılan: 1453; TOKEN="" = rastgele)
 #   TLS=true|false               telsiz.launch.py destekliyorsa wss:// (varsayılan: true)
+#   ORTAK_TOKEN_MODU=operator|izleyici|kapali
+#                                Ortak token'ın yetkisi (varsayılan: operator = komut verebilir)
+#   ADMIN_TOKEN=1453             Sabit yönetici anahtarı (varsayılan: 1453)
 #   SES=0|1                      Bilgisayar mikrofonu STT düğümü (varsayılan: 0)
 #   NO_TMUX=0|1                  1 ise tmux yerine arka plan + logs/ modu (varsayılan: 0)
+#   PX4_TEMIZ_ORTAM=1|0          PX4/Gazebo öncesi snap (VS Code) bulaşmasını temizle + ROS'u yükle
+#                                (yoksa gz sim düşer / libgz-*.so bulunamaz) (varsayılan: 1)
+#   PX4_DIR=/yol                 PX4-Autopilot dizini (boşsa proje içi, sonra ~/PX4-Autopilot)
 # ==============================================================================
 set -euo pipefail
 
@@ -35,9 +46,14 @@ MOBIL_KOPRU="${MOBIL_KOPRU:-1}"
 WEB_TELSIZ="${WEB_TELSIZ:-1}"
 WEB_PORT="${WEB_PORT:-8090}"
 TOKEN="${TOKEN-1453}"
+ORTAK_TOKEN_MODU="${ORTAK_TOKEN_MODU:-operator}"
+ADMIN_TOKEN="${ADMIN_TOKEN-1453}"
+QR_BEKLE="${QR_BEKLE:-0}"   # QR komutu köprü adresini en çok bu kadar sn bekler (tmux'ta 90)
+ADRES_DOSYASI="$HOME/.config/drone_telsiz/adres.txt"
 TLS="${TLS:-true}"
 SES="${SES:-0}"
 NO_TMUX="${NO_TMUX:-0}"
+export PX4_TEMIZ_ORTAM="${PX4_TEMIZ_ORTAM:-1}"
 LLM_PORT="${LLM_PORT:-8080}"
 
 export PATH="$HOME/.local/bin:$PATH"
@@ -90,10 +106,11 @@ ros_ortam_komutu() {
 }
 
 px4_komutu() {
+    # temiz_ortam.sh: snap (VS Code) bulaşmasını temizler, ROS'un gz kütüphanelerini yükler
     if [ "$DUNYA" = "ankara" ] && [ -x "$KOK/simulasyon/gazebo_ankara.sh" ]; then
-        echo "\"$KOK/simulasyon/gazebo_ankara.sh\""
+        echo "PX4_DIR=\"$PX4_DIZIN\" \"$KOK/simulasyon/gazebo_ankara.sh\""
     else
-        echo "cd \"$PX4_DIZIN\" && PX4_HOME_LAT=${PX4_HOME_LAT:-39.9208} PX4_HOME_LON=${PX4_HOME_LON:-32.8541} PX4_HOME_ALT=${PX4_HOME_ALT:-850} HEADLESS=${HEADLESS:-} make px4_sitl gz_x500"
+        echo "source \"$KOK/simulasyon/temiz_ortam.sh\" && cd \"$PX4_DIZIN\" && PX4_HOME_LAT=${PX4_HOME_LAT:-39.9208} PX4_HOME_LON=${PX4_HOME_LON:-32.8541} PX4_HOME_ALT=${PX4_HOME_ALT:-850} HEADLESS=${HEADLESS:-} make px4_sitl gz_x500"
     fi
 }
 
@@ -111,6 +128,12 @@ telsiz_launch_komutu() {
         cmd="$cmd token:=$TOKEN"
     fi
     local launch_dosya="$KOK/ros2_ws/src/mobile_bridge/launch/telsiz.launch.py"
+    if [ -f "$launch_dosya" ] && grep -q "DeclareLaunchArgument('ortak_token_modu'" "$launch_dosya"; then
+        cmd="$cmd ortak_token_modu:=$ORTAK_TOKEN_MODU"
+        if [ -n "$ADMIN_TOKEN" ]; then
+            cmd="$cmd admin_token:=$ADMIN_TOKEN"
+        fi
+    fi
     if [ -f "$launch_dosya" ] && grep -q "DeclareLaunchArgument('tls'" "$launch_dosya"; then
         cmd="$cmd tls:=$TLS"
     fi
@@ -118,7 +141,82 @@ telsiz_launch_komutu() {
 }
 
 yardim_goster() {
-    sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//'
+}
+
+# ------------------------------------------------------------------------------
+# QR: köprünün yazdığı adres (~/.config/drone_telsiz/adres.txt) -> telefonla okutulacak QR
+# ------------------------------------------------------------------------------
+qr_python_bul() {
+    local aday
+    for aday in "$KOK/.qr_venv/bin/python" "$KOK/venv/bin/python" python3; do
+        if command -v "$aday" >/dev/null 2>&1 && "$aday" -c 'import qrcode' >/dev/null 2>&1; then
+            echo "$aday"
+            return 0
+        fi
+    done
+    return 1
+}
+
+qr_kur() {
+    echo "📦 QR paketi proje içine kuruluyor ($KOK/.qr_venv)..."
+    python3 -m venv "$KOK/.qr_venv"
+    "$KOK/.qr_venv/bin/pip" install --quiet "qrcode[pil]"
+    echo "✅ Hazır. Şimdi: ./baslat.sh qr"
+}
+
+# qr_komutu [kullanıcı adı|id] [--png]
+qr_komutu() {
+    local ad="" png=0 a
+    for a in "$@"; do
+        case "$a" in
+            --png) png=1 ;;
+            *) ad="$a" ;;
+        esac
+    done
+
+    local py
+    if ! py="$(qr_python_bul)"; then
+        echo "❌ 'qrcode' Python paketi yok. Kurulum (birini seçin):"
+        echo "   ./baslat.sh qr-kur              (proje içinde .qr_venv; önerilir)"
+        echo "   sudo apt install python3-qrcode"
+        return 1
+    fi
+
+    local sn=0
+    while [ ! -s "$ADRES_DOSYASI" ] && [ "$sn" -lt "$QR_BEKLE" ]; do
+        [ "$sn" -eq 0 ] && echo "⏳ Telsiz köprüsünün adresi bekleniyor (en çok $QR_BEKLE sn)..."
+        sleep 1
+        sn=$((sn + 1))
+    done
+    if [ ! -s "$ADRES_DOSYASI" ]; then
+        echo "❌ Telsiz köprüsü çalışmıyor (adres dosyası yok: $ADRES_DOSYASI)."
+        echo "   Önce ./baslat.sh ile başlatın; MOBIL_KOPRU=0 ise köprü hiç açılmaz."
+        return 1
+    fi
+
+    local arglar=()
+    [ "$png" -eq 0 ] && arglar+=(--terminal)
+    [ -n "$ad" ] && arglar+=(--kullanici "$ad")
+    "$py" "$KOK/scripts/qr_olustur.py" "${arglar[@]}"
+
+    echo ""
+    if [ -n "$ad" ]; then
+        echo "🔐 Bu QR yalnızca '$ad' içindir (kişisel token içerir); başkasına göstermeyin."
+    else
+        echo "ℹ️  Bu QR ORTAK token'dır (ortak_token_modu=$ORTAK_TOKEN_MODU). Varsayılan 'operator':"
+        echo "   telefon doğrudan komut verebilir. Kişiye özel QR: ./baslat.sh qr <ad>"
+    fi
+    echo "   Telefonda: menü → 'QR ile bağlan'. Yönetici anahtarı 'telsiz' penceresinde/logunda yazar."
+}
+
+kullanicilari_listele() {
+    local py
+    if ! py="$(qr_python_bul)"; then
+        # liste için qrcode gerekmez ama script içe aktarmayı dener: düz python3 yeterli
+        py="python3"
+    fi
+    "$py" "$KOK/scripts/qr_olustur.py" --liste
 }
 
 durum_goster() {
@@ -169,6 +267,7 @@ durdur_hepsi() {
         echo "   - tmux oturumu '$OTURUM' kapatıldı."
     fi
     pkill -f "web_telsiz/sunucu.py" 2>/dev/null || true
+    rm -f "$ADRES_DOSYASI"
     pkill -f "05_parser_node.py" 2>/dev/null || true
     pkill -f "11_stt_node.py" 2>/dev/null || true
     pkill -f "telsiz_koprusu" 2>/dev/null || true
@@ -248,8 +347,13 @@ for i in \$(seq 1 60); do curl -fsS http://127.0.0.1:$LLM_PORT/health >/dev/null
 
     # 6. Mobil Telsiz Köprüsü (mobile_bridge)
     if [ "$MOBIL_KOPRU" = "1" ]; then
+        rm -f "$ADRES_DOSYASI"   # önceki çalışmadan kalan eski token'lı adres QR'a girmesin
         tmux new-window -t "$OTURUM" -n telsiz \
             "cd \"$KOK\" && $ROS_SRC && sleep 8 && $TELSIZ_CMD; exec bash"
+        # 6a. Telefon için QR (köprü adresini yazınca otomatik çizilir)
+        tmux new-window -t "$OTURUM" -n qr \
+            "cd \"$KOK\" && QR_BEKLE=90 \"$KOK/baslat.sh\" qr; echo ''; \
+             echo 'Kişiye özel QR : ./baslat.sh qr <ad>     Kullanıcılar: ./baslat.sh kullanicilar'; exec bash"
     fi
 
     # 6b. Web Telsiz Arayüzü (iPhone Safari / PC Tarayıcı)
@@ -272,11 +376,12 @@ for i in \$(seq 1 60); do curl -fsS http://127.0.0.1:$LLM_PORT/health >/dev/null
          echo '  Çıkış (arka)  : Ctrl+B sonra d' && \
          echo '  Hepsini kapat : ./baslat.sh durdur' && \
          echo '  Örnek komut   : ./scripts/metin_gonder.sh \"5 metre kalk\"' && \
+         echo '  Telefon QR    : ./baslat.sh qr   (kişiye özel: ./baslat.sh qr Ali)' && \
          echo '  Geri bildirim : ros2 topic echo /drone/feedback' && \
          echo '==================================================' && exec bash"
 
     if [ "$MOBIL_KOPRU" = "1" ]; then
-        tmux select-window -t "$OTURUM:telsiz"
+        tmux select-window -t "$OTURUM:qr"
     else
         tmux select-window -t "$OTURUM:komut"
     fi
@@ -350,12 +455,14 @@ arka_planda_baslat() {
 
     if [ "$MOBIL_KOPRU" = "1" ]; then
         echo "  [6/6] Mobil Telsiz Köprüsü (mobile_bridge) başlatılıyor..."
+        rm -f "$ADRES_DOSYASI"
         bash -c "cd \"$KOK\" && $ROS_SRC && $TELSIZ_CMD" >"$LOG_DIZIN/telsiz.log" 2>&1 &
         PIDS+=($!)
         sleep 4
         echo ""
-        grep -E "ws://|wss://|Telsiz köprüsü hazır" "$LOG_DIZIN/telsiz.log" || \
+        grep -E "ws://|wss://|Telsiz köprüsü hazır|Yönetici anahtarı" "$LOG_DIZIN/telsiz.log" || \
             echo "ℹ️  Telsiz adresi için bak: tail -f $LOG_DIZIN/telsiz.log"
+        QR_BEKLE=20 qr_komutu || true
     fi
 
     if [ "$WEB_TELSIZ" = "1" ] && [ -f "$KOK/web_telsiz/sunucu.py" ]; then
@@ -392,6 +499,16 @@ case "$KOMUT" in
         ;;
     derle|build)
         derle_hepsi
+        ;;
+    qr)
+        shift
+        qr_komutu "$@"
+        ;;
+    kullanicilar|kullanıcılar|users)
+        kullanicilari_listele
+        ;;
+    qr-kur)
+        qr_kur
         ;;
     baslat|start)
         on_kontroller

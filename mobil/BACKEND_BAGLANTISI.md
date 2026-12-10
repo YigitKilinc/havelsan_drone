@@ -41,7 +41,7 @@ açılınca değişmez (token değişir, sabit token için `token:=...`).
 
 | Telefon → köprü | Köprü → telefon |
 |---|---|
-| `merhaba {surum, token, rol}` | `hos_geldin {rol, yer_stt, ...}` / `hata {kod: yetkisiz}` |
+| `merhaba {surum, token, rol}` | `hos_geldin {rol, operator, kullanici, yetki, yer_stt, ...}` / `hata {kod: yetkisiz}` |
 | `metin {id, metin, kaynak}` | `komut {id, aciklama}` → `geri_bildirim {id, durum, mesaj}` |
 | `ptt_basla {id, yalnizca_stt}` + ikili ses + `ptt_bitti` | `isleniyor` → `duyuldu {id, metin}` / `anlasilmadi` |
 | `acil_dur` | `geri_bildirim {acil: true, durum: acil_dur \| hata}` |
@@ -58,6 +58,12 @@ açılınca değişmez (token değişir, sabit token için `token:=...`).
 
 İki durumda da metin önce yazı alanına düşer; **gönder**'e basılmadan komut çalışmaz.
 
+`hos_geldin` alanları: `rol` bu oturumun rolü (`operator` / `izleyici` / `admin`), `operator` komut verebilir mi,
+`kullanici` kişisel token'ın sahibinin adı (ortak token ve yönetici anahtarında boş), `yetki` token'ın rolü
+(`yonetici` / `operator` / `izleyici`). Telefon rozette `yetki`'yi, kısıtlarda `rol`'ü kullanır: operatör yetkili
+biri operatör yuvası doluyken `rol: izleyici` alır (rozet "Operatör", komutlar kapalı). Rol değişince köprü
+oturumu 1008 ile kapatır; telefon kendiliğinden yeniden bağlanır ve yeni `hos_geldin` rozeti günceller.
+
 ## Güvenlik
 
 - **TLS (`wss://`):** bağlantı şifrelidir; TLS 1.2+ ve ECDHE şifre takımları.
@@ -67,8 +73,26 @@ açılınca değişmez (token değişir, sabit token için `token:=...`).
   `wss://` adreslerinde normal CA doğrulaması yapılır (kendinden imzalı sertifika reddedilir).
 - **Sertifika dosyaları:** `~/.config/drone_telsiz/sertifika.pem`, `anahtar.pem` (izin 600).
   Silinirse yeni sertifika (ve yeni parmak izi) üretilir.
-- **Token:** yanlış token ile bağlanan reddedilir; aynı IP'den art arda 5 yanlış deneme
-  60 sn engellenir (`hatali_deneme_siniri`, `engel_s`).
+- **Token:** sabit `1453` (`token` parametresi; boş = her açılışta rastgele). Yanlış token ile
+  bağlanan yalnızca reddedilir; **IP yasağı yoktur** (yanlış denemeler kimseyi kilitlemez,
+  açık bağlantıları koparmaz).
+- **Yönetici (admin):** `merhaba`da `rol: "admin"` ile girilir. İki yolu var: köprü açılışında
+  **yönetici anahtarı** (`admin_token`, varsayılan sabit `1453`; `admin_token:=...` ile
+  değiştirilir) ya da rolü `yonetici` olan bir **kişisel token** (`admin_token`
+  göndermeden). Yönetici drone'a komut veremez ve drone geri bildirimi almaz; günlüğü ve
+  kullanıcıları yönetir. Yanlış yönetici girişi yalnızca reddedilir.
+- **Kişisel kullanıcılar (rol token'a bağlı):** her kullanıcının kendi token'ı vardır. Roller:
+  `yonetici` ≥ `operator` ≥ `izleyici`. Telefonun `merhaba`daki `rol` isteği yalnızca *tavanı aşmadan*
+  uygulanır: izleyici token'ı `operator` isterse izleyici olarak girer. Aynı anda tek operatör kuralı
+  geçerlidir (ikinci operatör-yetkili bağlantı izleyici olur). Kullanıcılar
+  `~/.config/drone_telsiz/kullanicilar.json` (izin 600, token'lar düz metin) dosyasında saklanır ve
+  köprü yeniden başlasa da korunur (`kullanici_dosyasi`). IP'ye bakılmaz.
+  - **İptal** token'ı geçersiz kılar (kayıt kalır), açık oturumları kapatır (komut vermiş operatörse
+    drone durdurulur).
+  - **Token yenile** eski token'ı öldürür, yenisini üretir, iptali kaldırır.
+  - **Rol değişikliği** açık oturumu kapatır; kullanıcı yeni rolle yeniden bağlanır.
+- **Ortak token modu (`ortak_token_modu`):** `operator` (varsayılan; ortak token komut verebilir,
+  tek kişilik kullanım için), `izleyici` (yalnızca izler) ya da `kapali` (yalnızca kişisel token'lar).
 - **Bağlantı sınırı:** aynı anda en çok `en_cok_baglanti` (8) bağlantı; fazlası HTTP 503.
 - **Tek operatör:** komutu yalnızca ilk bağlanan telefon verir; diğerleri *izleyici*dir
   (yalnızca ACİL DUR).

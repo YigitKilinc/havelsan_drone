@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""telsiz köprüsü: ros2 launch mobile_bridge telsiz.launch.py [token:=GIZLI] [tls:=false]"""
+"""telsiz köprüsü: ros2 launch mobile_bridge telsiz.launch.py [token:=GIZLI] [tls:=false]
+[ortak_token_modu:=operator|izleyici|kapali] [admin_token:=YONETICI_ANAHTARI]"""
 
 import os
 
@@ -17,8 +18,15 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('token', default_value='1453', description='sabit token (boş = rastgele)'),
         DeclareLaunchArgument('tls', default_value='true', description='false = şifresiz ws://'),
+        DeclareLaunchArgument('ortak_token_modu', default_value='operator',
+                              description='ortak token: operator | izleyici | kapali'),
+        DeclareLaunchArgument('admin_token', default_value='1453', description='boş = her açılışta rastgele'),
         Node(package='mobile_bridge', executable='telsiz_koprusu', name='telsiz_koprusu',
              output='screen', parameters=[ayar, {'token': ParameterValue(LaunchConfiguration('token'), value_type=str),
+                                                 'ortak_token_modu': LaunchConfiguration('ortak_token_modu'),
+                                                 # '1453' sayı olarak okunmasın: düğüm string bekliyor
+                                                 'admin_token': ParameterValue(LaunchConfiguration('admin_token'),
+                                                                               value_type=str),
                                                  'tls': ParameterValue(LaunchConfiguration('tls'),
                                                                        value_type=bool)}]),
     ])
