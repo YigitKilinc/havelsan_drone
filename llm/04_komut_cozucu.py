@@ -28,7 +28,17 @@ def _modul_yukle(ad: str, dosya: str):
 
 
 # adım 2: normalizasyon
+# hızlı yol (regex) kendi kanonik biçimini kullanır ("havalan" -> "kalk" vb.)
 normalize_et = _modul_yukle("normalizer", "02_turkce_normalizasyon.py").normalize_et
+
+# LLM'e giden metin, fine-tune verisini üreten normalizasyonla BİREBİR aynı olmalı
+# (finetune/data_gen -> command_parser.normalize). Aksi halde model eğitimde görmediği
+# biçimde girdi alır (train/serve kayması).
+_CP_DIZINI = os.path.join(modul_dizini, "..", "ros2_ws", "src", "command_parser")
+if os.path.isdir(_CP_DIZINI) and os.path.abspath(_CP_DIZINI) not in map(os.path.abspath, sys.path):
+    sys.path.append(os.path.abspath(_CP_DIZINI))
+from command_parser.normalize import normalize as llm_normalize  # noqa: E402
+from command_parser.komut_cozucu import KUYRUK_BAGLACLARI as _LLM_BAGLACLARI  # noqa: E402
 
 # adım 3: fast-path (acil_mi -> acil_kelimeler.py)
 _mod_fp = _modul_yukle("fast_path", "03_fast_path.py")
@@ -101,6 +111,16 @@ def baglac_ayikla(metin: str) -> Tuple[str, bool]:
     return metin, False
 
 
+def llm_govdesi(llm_metin: str) -> str:
+    """LLM'e gidecek metin: eğitim normalizasyonundaki bağlaç listesiyle baştaki bağlaç atılır"""
+    for baglac in sorted(_LLM_BAGLACLARI, key=len, reverse=True):
+        if llm_metin == baglac:
+            return ''
+        if llm_metin.startswith(baglac + ' '):
+            return llm_metin[len(baglac) + 1:].strip()
+    return llm_metin
+
+
 def bilinmiyor_komutu_var_mi(adimlar: List[Dict[str, Any]]) -> bool:
     """eğer adımlardan herhangi biri 'bilinmiyor' ise cümle anlaşılmamış sayılır"""
     for adim in adimlar:
@@ -110,6 +130,36 @@ def bilinmiyor_komutu_var_mi(adimlar: List[Dict[str, Any]]) -> bool:
 
 
 _SAYI_RE = re.compile(r'-?\d+(?:\.\d+)?')
+
+# telefon STT (online API) / Whisper kaynaklı saf sohbet ve halüsinasyon ifadeleri:
+# tam eşleşmede LLM'e bile gitmeden anında reddedilir (acil kelimeler 2. aşamada zaten yakalanır)
+_KOMUT_DISI_IFADELER = frozenset({
+    "teşekkürler", "tesekkurler", "teşekkür ederim", "tesekkur ederim",
+    "çok teşekkürler", "cok tesekkurler", "çok teşekkür ederim", "cok tesekkur ederim",
+    "sağol", "sagol", "sağ ol", "sag ol", "sağ olun", "sag olun", "eyvallah",
+    "izlediğiniz için teşekkürler", "izlediğiniz için", "abone ol", "abone olmayı unutmayın",
+    "beğenmeyi unutmayın", "altyazı", "alt yazı", "altyazı m k", "devam edecek",
+    "merhaba", "selam", "günaydın", "gunaydin", "iyi günler", "iyi akşamlar",
+    "görüşürüz", "hoşça kal", "nasılsın", "harikasın", "harika", "aferin",
+    "tamam", "evet", "hayır", "hayir", "peki", "olur", "anlıyorum", "anladım",
+})
+
+# sayısal olmayan / kısa komutlarda LLM'in alakasız sohbeti komuta çevirmesini önleyen kök desenleri
+_KOMUT_KOK_RE: Dict[str, re.Pattern] = {
+    "kalk": re.compile(r'\b(?:kalk\w*|havalan\w*|hava\w*|uç\w*|uc\w*|yerden\b)', re.I),
+    "in": re.compile(r'\b(?:in\w*|aşağ\w*|asag\w*|yere\b|kon\w*|alçal\w*|alcal\w*|topra\w*|zemin\w*|land\w*|teker\b)', re.I),
+    "eve_don": re.compile(r'\b(?:ev\w*|üs\w*|us\w*|başlang\w*|baslang\w*|kalkış\w*|kalkis\w*|geri\b|dön\w*|don\w*|rtl\b|ana\b|nokta\w*|merkez\w*|yuva\w*)', re.I),
+    "dur": re.compile(r'\b(?:dur\w*|bekle\w*|asılı\b|asili\b|hover\b|iptal\b|kes\w*|fren\w*|stop\b|sabit\w*|kal\w*|hareket\w*)', re.I),
+    "don": re.compile(r'\b(?:dön\w*|don\w*|sağ\w*|sag\w*|sol\w*|çevir\w*|cevir\w*|bak\w*|derece\b|yönel\w*|yonel\w*|kuzey\w*|güney\w*|doğu\w*|batı\w*)|°', re.I),
+}
+
+
+def _tr_kucuk(metin: str) -> str:
+    return metin.replace("İ", "i").replace("I", "ı").lower()
+
+
+def _sayi_cumlede_var_mi(deger: float, sayilar: List[float]) -> bool:
+    return any(abs(deger - s) < 1e-2 for s in sayilar)
 
 
 def uydurma_koordinat(metin: str, adimlar: List[Dict[str, Any]]) -> Optional[str]:
@@ -122,6 +172,51 @@ def uydurma_koordinat(metin: str, adimlar: List[Dict[str, Any]]) -> Optional[str
             deger = float(adim.get(alan, 0.0))
             if not any(abs(deger - s) < 1e-6 for s in sayilar):
                 return f"LLM cümlede olmayan bir koordinat üretti ({alan}={deger}); reddedildi"
+    return None
+
+
+def uydurma_komut(metin: str, adimlar: List[Dict[str, Any]]) -> Optional[str]:
+    """llm'in ürettiği sayısal parametrelerin ve eylem köklerinin cümlede gerçekten bulunduğunu doğrular"""
+    koord_hata = uydurma_koordinat(metin, adimlar)
+    if koord_hata:
+        return koord_hata
+
+    sayilar = [float(s) for s in _SAYI_RE.findall(metin)]
+    kucuk = _tr_kucuk(metin)
+
+    for adim in adimlar:
+        k = adim.get("komut", "")
+        if k in ("yuksel", "alcal", "irtifaya_cik"):
+            deger = float(adim.get("metre", 0.0))
+            if not _sayi_cumlede_var_mi(deger, sayilar):
+                return f"LLM cümlede olmayan bir mesafe üretti ({k}.metre={deger}); reddedildi"
+        elif k == "bekle":
+            deger = float(adim.get("saniye", 0.0))
+            if not _sayi_cumlede_var_mi(deger, sayilar):
+                return f"LLM cümlede olmayan bir süre üretti (bekle.saniye={deger}); reddedildi"
+        elif k == "hiz_ayarla":
+            deger = float(adim.get("mps", adim.get("hiz", 0.0)))
+            if not _sayi_cumlede_var_mi(deger, sayilar):
+                return f"LLM cümlede olmayan bir hız üretti (hiz_ayarla={deger}); reddedildi"
+        elif k == "git_yon":
+            deger = adim.get("metre", adim.get("saniye"))
+            if deger is None or not _sayi_cumlede_var_mi(float(deger), sayilar):
+                return f"LLM cümlede olmayan bir yön miktarı üretti (git_yon={deger}); reddedildi"
+        elif k == "kalk" and ("irtifa_m" in adim or "metre" in adim):
+            deger = float(adim.get("irtifa_m", adim.get("metre")))
+            if not _sayi_cumlede_var_mi(deger, sayilar):
+                return f"LLM cümlede olmayan bir kalkış irtifası üretti (kalk={deger}); reddedildi"
+
+        kok_re = _KOMUT_KOK_RE.get(k)
+        if kok_re is not None and not kok_re.search(kucuk):
+            return f"LLM cümleyle ilgisiz komut üretti ({k}); reddedildi"
+
+        if k == "yere_git":
+            ad = _tr_kucuk(str(adim.get("ad", "")))
+            parcalar = [t for t in re.findall(r'\w+', ad) if len(t) >= 2]
+            if parcalar and not any(t[:min(3, len(t))] in kucuk for t in parcalar):
+                return f"LLM cümlede olmayan yer adı üretti (yere_git.ad={ad!r}); reddedildi"
+
     return None
 
 
@@ -156,8 +251,9 @@ class KomutCozucu:
         """ham metni alır ve sırasıyla tüm aşamalardan geçirerek cozum nesnesi döner"""
         t_baslangic = time.perf_counter()
 
-        # 1. aşama: türkçe normalizasyon
+        # 1. aşama: türkçe normalizasyon (hızlı yol biçimi ve LLM/eğitim biçimi ayrı)
         metin = ham_metin if onceden_normalize else normalize_et(ham_metin)
+        llm_metin = metin if onceden_normalize else llm_normalize(ham_metin)
 
         if not metin or not metin.strip():
             toplam_ms = (time.perf_counter() - t_baslangic) * 1000
@@ -205,11 +301,26 @@ class KomutCozucu:
                 sure_ms=toplam_ms
             )
 
+        # 4c. aşama: saf sohbet / STT halüsinasyon ifadesi (telefon online STT dahil)
+        if _tr_kucuk(govde).strip() in _KOMUT_DISI_IFADELER:
+            toplam_ms = (time.perf_counter() - t_baslangic) * 1000
+            return Cozum(
+                metin=metin,
+                adimlar=[],
+                kaynak="yok",
+                kuyruga_ekle=kuyruga_ekle_bayragi,
+                sure_ms=toplam_ms,
+                hata="Komut dışı sohbet/halüsinasyon ifadesi"
+            )
+
+        # LLM'e gidecek gövde: eğitim normalizasyonu + aynı bağlaç ayıklaması
+        llm_govde = llm_govdesi(llm_metin) or govde
+
         # 5. aşama: lru önbellek (cache) kontrolü
-        if govde in self._onbellek:
+        if llm_govde in self._onbellek:
             # en son kullanılan anahtarı sona taşı (lru mantığı)
-            self._onbellek.move_to_end(govde)
-            kayitli_adimlar = self._onbellek[govde]
+            self._onbellek.move_to_end(llm_govde)
+            kayitli_adimlar = self._onbellek[llm_govde]
             toplam_ms = (time.perf_counter() - t_baslangic) * 1000
             return Cozum(
                 metin=metin,
@@ -231,7 +342,7 @@ class KomutCozucu:
             )
 
         t_llm_baslangic = time.perf_counter()
-        llm_sonuc = llm_ayristir(govde, normalize_aktif=False)
+        llm_sonuc = llm_ayristir(llm_govde, normalize_aktif=False)
         dt_llm_ms = (time.perf_counter() - t_llm_baslangic) * 1000
 
         if llm_sonuc is None or "adimlar" not in llm_sonuc:
@@ -260,8 +371,8 @@ class KomutCozucu:
                 hata="Anlaşılmadı (bilinmiyor)"
             )
 
-        # model koordinat uydurduysa reddet
-        uydurma = uydurma_koordinat(govde, ham_adimlar)
+        # model cümlede olmayan sayı/koordinat/komut uydurduysa reddet
+        uydurma = uydurma_komut(llm_govde, ham_adimlar)
         if uydurma:
             toplam_ms = (time.perf_counter() - t_baslangic) * 1000
             return Cozum(
@@ -275,7 +386,7 @@ class KomutCozucu:
             )
 
         # başarılı adımları önbelleğe yaz
-        self._onbellege_ekle(govde, ham_adimlar)
+        self._onbellege_ekle(llm_govde, ham_adimlar)
 
         toplam_ms = (time.perf_counter() - t_baslangic) * 1000
         return Cozum(

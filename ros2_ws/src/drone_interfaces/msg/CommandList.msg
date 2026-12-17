@@ -13,4 +13,6 @@ bool kuyruga_ekle # false ise onceki komutlari iptal et, true ise siraya ekle
 string metin # komutun uretildigi normalize metin
 string kaynak # acil | hizli_yol | onbellek | llm
 string ses_kaynagi # mikrofon | dosya | telefon | bos (yazili metin)
-uint32 istek_id # kaynak istegin kimligi (0 = bilinmiyor: terminal, acil vb.); parser VoiceText.istek_id den kopyalar
+
+# istek kimliği: hangi telefon isteğinin cevabı (bos = kimliksiz kaynak, ör. terminal / mikrofon)
+string istek_id

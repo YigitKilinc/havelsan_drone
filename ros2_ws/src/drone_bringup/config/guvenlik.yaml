@@ -1,22 +1,19 @@
-# mission_executor parametreleri (executor_node.py okur; verilmeyen safety.py varsayilanidir)
+# mission_executor parametreleri (executor_node.py'nin GERÇEKTEN okuduğu parametreler)
+#
+# Güvenlik limitleri parametre DEĞİLDİR; mission_executor/safety.py içinde sabittir
+# (DroneSafetyValidator). Buradan değiştirilemez, bilgi için güncel değerleri:
+#   MAX_IRTIFA 50 m · MIN_UCUS_IRTIFA 2 m · VARSAYILAN_KALKIS 3 m · MAX_TEKIL_MESAFE 50 m
+#   GEOFENCE_YARICAP 300 m · MAX_BEKLEME_SURESI 60 s · MAX_HIZ 12 m/s · MIN_BATARYA 0.25
+# (Bu dosyanın eski sürümü 600 m irtifa / 1500 m geofence gibi değerler içeriyordu ama düğüm
+#  bunları hiç okumuyordu: gerçekte geçerli olan yukarıdaki sabitlerdir.)
 mission_executor:
   ros__parameters:
-    # guvenlik limitleri (safety.py DroneSafetyValidator) - degerler safety.py varsayilanlari
-    max_irtifa: 50.0 # m, kalkis noktasina gore tavan (gercek ucusta SHGM kurallarina gore)
-    min_irtifa: 2.0 # m, havadayken alcalinabilecek en alt nokta ("in" haric)
-    max_adim_mesafe: 50.0 # m, tek goreli komutta en fazla 3B yer degistirme
-    geofence_yaricap: 300.0 # m, kalkis noktasindan yatay uzaklik (harita en_uzak_m ile uyumlu)
-    min_batarya: 0.25 # 0..1; altinda yalnizca in / eve_don / dur
-    max_bekle_saniye: 60.0
-    min_hiz: 0.5 # m/s
-    max_hiz: 12.0 # m/s, hiz_ayarla ve komuta ozel hiz ust siniri
-    varsayilan_kalkis_irtifa: 3.0 # m, "kalk" irtifa verilmezse
-
-    # yurutucu
-    frekans_hz: 20.0 # setpoint akisi (PX4 en az 2 hz ister)
-    varis_esigi_m: 0.5 # "bitti" icin hedefe mesafe
-    varis_hiz_esigi_mps: 0.3 # "bitti" icin hiz
-    yaw_esigi_rad: 0.17 # ~10 derece
-    varis_bekleme_s: 0.3 # esiklerin altinda bu kadar kalinca adim biter
-    mod_max_deneme: 5 # in / eve_don PX4'e en cok kac kez gonderilir
-    telemetri_zaman_asimi_s: 0.5 # bundan eski PX4 verisi "bayat" sayilir
+    frekans_hz: 20.0 # setpoint akışı (PX4 offboard en az 2 Hz ister)
+    varis_esigi_m: 0.5 # "bitti" için hedefe mesafe
+    varis_hiz_esigi_mps: 0.3 # "bitti" için hız
+    yaw_esigi_rad: 0.17 # ~10°: dönüş "bitti" eşiği
+    varis_bekleme_s: 0.3 # hedefte bu kadar sabit kalınca adım biter
+    mod_max_deneme: 5 # in / eve_don komutu PX4'e en fazla kaç kez yeniden gönderilir
+    kalkis_zaman_asimi_s: 10.0 # PX4 bu sürede arm + offboard'a geçmezse kalkış iptal
+    telemetri_zaman_asimi_s: 1.5 # konum bundan eskiyse "bayat" (yeni komut kabul edilmez)
+    telemetri_iptal_s: 2.0 # kesintisiz bu kadar bayat kalırsa aktif görev iptal edilir

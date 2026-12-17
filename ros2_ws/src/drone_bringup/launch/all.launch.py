@@ -21,9 +21,11 @@ def generate_launch_description():
         DeclareLaunchArgument('ses_acik', default_value='true'),
         DeclareLaunchArgument('stt_mod', default_value='mikrofon', description='mikrofon | dosya | ikisi'),
         DeclareLaunchArgument('ft', default_value='false', description='Faz 4 fine-tune\'lu model'),
+        # latency_monitor paketi COLCON_IGNORE ile derleme dışı: varsayılan kapalı (yoksa launch çöker)
+        DeclareLaunchArgument('gecikme', default_value='false', description='latency_monitor (derlenmişse)'),
         dahil('executor.launch.py'),
         dahil('parser.launch.py', ft=LaunchConfiguration('ft')),
         dahil('ses.launch.py', IfCondition(LaunchConfiguration('ses_acik')),
               mod=LaunchConfiguration('stt_mod')),
-        dahil('gecikme.launch.py'),
+        dahil('gecikme.launch.py', IfCondition(LaunchConfiguration('gecikme'))),
     ])

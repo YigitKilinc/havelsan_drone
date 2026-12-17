@@ -4,15 +4,15 @@ telsiz_koprusu:
     host: 0.0.0.0 # tüm ağ arayüzleri (telefon aynı wi-fi'de)
     port: 8765
     yol: /telsiz
-    token: "" # boş = her açılışta rastgele (terminalde adresle birlikte basılır)
+    token: "" # boş = her açılışta rastgele (terminalde adresle birlikte basılır; telefona QR ile verilir)
     tls: true # wss:// (şifreli). false = eski şifresiz ws:// (yalnızca test için)
     tls_sertifika: "" # boş = ~/.config/drone_telsiz/sertifika.pem (yoksa üretilir)
     tls_anahtar: "" # boş = ~/.config/drone_telsiz/anahtar.pem (izin 600)
     en_cok_baglanti: 8 # aynı anda açık bağlantı sınırı (fazlası 503)
     hatali_deneme_siniri: 5 # aynı ip'den art arda bu kadar yanlış token -> ip YASAKLANIR (süresiz; yönetici ekranından kaldırılır). 0 = otomatik yasak yok
-    ortak_token_modu: operator # ortak token (yukarıdaki `token`): izleyici = yalnızca izleyici (komut veremez), operator = eski davranış, kapali = reddet. Geçiş: önce izleyici, kişisel kullanıcılar dağıtılınca kapali
+    ortak_token_modu: operator # ortak token (yukarıdaki `token`): operator = komut verebilir, izleyici = yalnızca izler, kapali = reddet
     kullanici_dosyasi: "" # boş = ~/.config/drone_telsiz/kullanicilar.json (kişisel token'lar; izin 600; yeniden başlatmada korunur)
-    admin_token: "" # yönetici (log + yasak yönetimi) anahtarı; boş = her açılışta rastgele (terminalde basılır)
+    admin_token: "" # yönetici (log + kullanıcı + yasak yönetimi) anahtarı; boş = her açılışta rastgele (terminalde basılır)
     yasak_dosyasi: "" # boş = ~/.config/drone_telsiz/yasaklar.json (yasaklar yeniden başlatmada korunur)
     stt_acik: true # whisper (llm/09_stt_motoru.py) yüklensin mi
     stt_model_yolu: "" # boş = llm/models/whisper-small
@@ -20,4 +20,5 @@ telsiz_koprusu:
     en_uzun_konusma_s: 30.0
     baglanti_koparsa_dur: true # operatör telsizi koparsa (komut verdiyse) drone durdurulur
     olum_s: 3.0 # telefondan bu kadar ses gelmezse bağlantı ölü
-    komut_bekleme_s: 20.0 # parser bu sürede komut üretmezse 'anlaşılmadı'
+    komut_bekleme_s: 12.0 # parser bu sürede komut üretmezse 'anlaşılmadı' + parser'a iptal. Mobilin cevap süresinden (15 sn) KISA olmalı: mobil vazgeçince köprüye iptal yollamıyor
+    en_cok_kayip_orani: 0.05 # telsiz modunda bundan fazla ses parçası kaybolursa komut yürütülmez ("tekrar söyleyin")

@@ -16,11 +16,12 @@ from typing import Optional
 
 import numpy as np
 import rclpy
+from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from std_msgs.msg import Empty
+from std_msgs.msg import String
 
-from drone_interfaces.msg import CommandList, DroneCommand, Feedback, VoiceText
+from drone_interfaces.msg import CommandList, DroneCommand, Feedback, MetinIstegi, VoiceText
 
 from mobile_bridge.kopru import ACIL_METIN, ORTAK_TOKEN_MODLARI, Kopru
 from mobile_bridge.protokol import adim_sozlugu
@@ -90,9 +91,11 @@ class TelsizKoprusu(Node):
         self._stt_model = str(p('stt_model_yolu', '').value)
         self._stt_yolu = _stt_motoru_bul(str(p('stt_motoru_yolu', '').value))
 
+        # kimlikli yazılı komut: parser cevabı aynı kimlikle döner (bkz. kopru.ros_komut)
+        self.pub_metin = self.create_publisher(MetinIstegi, '/voice/metin_istek', 10)
         self.pub_ses = self.create_publisher(VoiceText, '/voice/stt', 10)
         self.pub_komut = self.create_publisher(CommandList, '/drone/command', 10)
-        self.pub_iptal = self.create_publisher(Empty, '/voice/iptal', 10)
+        self.pub_iptal = self.create_publisher(String, '/voice/iptal', 10)  # data: istek kimliği ('' = hepsi)
         self.create_subscription(Feedback, '/drone/feedback', self._feedback_cb, 50)
         self.create_subscription(CommandList, '/drone/command', self._komut_cb, 10)
 
@@ -107,7 +110,8 @@ class TelsizKoprusu(Node):
             en_uzun_konusma_s=float(p('en_uzun_konusma_s', 30.0).value),
             baglanti_koparsa_dur=bool(p('baglanti_koparsa_dur', True).value),
             olum_s=float(p('olum_s', 3.0).value),
-            komut_bekleme_s=float(p('komut_bekleme_s', 20.0).value),
+            komut_bekleme_s=float(p('komut_bekleme_s', 12.0).value),
+            en_cok_kayip_orani=float(p('en_cok_kayip_orani', 0.05).value),
             hatali_deneme_siniri=int(p('hatali_deneme_siniri', 5).value),
             admin_token=self.admin_token, yasak_dosyasi=self.yasak_dosyasi,
         )
@@ -132,7 +136,7 @@ class TelsizKoprusu(Node):
         self.get_logger().info(f'   {adres}')
         notlar = {'izleyici': 'ortak token YALNIZCA İZLEYİCİ (komut veremez): operatörler için Yönetici ekranından '
                               'kişisel kullanıcı ekleyin',
-                  'operator': 'ortak token operatör yetkili (eski davranış; ortak_token_modu:=izleyici önerilir)',
+                  'operator': 'ortak token operatör yetkili (komut verebilir)',
                   'kapali': 'ortak token KAPALI: yalnızca kişisel kullanıcı token\'ları girer'}
         self.get_logger().info(f'   ({notlar[self.ortak_token_modu]})')
         n = len(self.kopru.kullanicilar)
@@ -232,22 +236,24 @@ class TelsizKoprusu(Node):
         self.kopru.stt, self.kopru.stt_motoru = cevir, ad
 
     # RosArayuzu (kopru çağırır)
-    def metin_yayinla(self, metin: str, istek_id: int = 0):
-        # String'te id taşınamaz: yazılı metin de VoiceText olarak gider (kaynak 'yazi': ses damgası yok)
-        msg = VoiceText()
-        msg.metin, msg.kaynak, msg.istek_id = metin, 'yazi', int(istek_id)
-        self.pub_ses.publish(msg)
+    def metin_yayinla(self, metin: str, istek_id: str = ''):
+        self.pub_metin.publish(MetinIstegi(metin=metin, istek_id=istek_id, kaynak='telefon'))
 
-    def ses_metni_yayinla(self, metin: str, konusma_s: float, istek_id: int = 0):
+    def ses_metni_yayinla(self, metin: str, konusma_s: float, t_konusma_bitti: Optional[float] = None,
+                          istek_id: str = ''):
         simdi = self.get_clock().now()
         msg = VoiceText()
         msg.metin, msg.kaynak, msg.konusma_s = metin, 'telefon', float(konusma_s)
-        msg.istek_id = int(istek_id)
-        msg.t_konusma_bitti = msg.t_stt_bitti = simdi.to_msg()
+        msg.istek_id = istek_id
+        msg.t_stt_bitti = simdi.to_msg()
+        # t0: telefonda tuşun bırakıldığı an. ROS saati (sim saati de olabilir) ile duvar saati
+        # karışmasın diye geçen süre (duvar saatiyle) ROS'un şimdiki zamanından çıkarılır.
+        gecen_s = max(0.0, time.time() - t_konusma_bitti) if t_konusma_bitti else 0.0
+        msg.t_konusma_bitti = (simdi - Duration(nanoseconds=int(gecen_s * 1e9))).to_msg()
         self.pub_ses.publish(msg)
 
-    def iptal_yayinla(self):
-        self.pub_iptal.publish(Empty())
+    def iptal_yayinla(self, istek_id: str = ''):
+        self.pub_iptal.publish(String(data=istek_id))
 
     def acil_dur_yayinla(self):
         msg = CommandList()
@@ -258,12 +264,12 @@ class TelsizKoprusu(Node):
 
     # ros -> kopru (thread güvenli)
     def _feedback_cb(self, msg: Feedback):
-        self.loop.call_soon_threadsafe(self.kopru.ros_geri_bildirim, msg.durum, msg.mesaj, int(msg.istek_id))
+        self.loop.call_soon_threadsafe(self.kopru.ros_geri_bildirim, msg.durum, msg.mesaj, msg.istek_id)
 
     def _komut_cb(self, msg: CommandList):
         adimlar = [adim_sozlugu(a) for a in msg.adimlar]
         self.loop.call_soon_threadsafe(self.kopru.ros_komut, adimlar, msg.metin, msg.kaynak,
-                                       bool(msg.kuyruga_ekle), int(msg.istek_id))
+                                       bool(msg.kuyruga_ekle), msg.istek_id)
 
     def kapat(self):
         if getattr(self, '_adres_dosyasi', None):

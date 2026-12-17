@@ -123,7 +123,7 @@
   </header>
 
   <div class="conn-bar">
-    <input id="urlInput" type="text" placeholder="ws://192.168.x.x:8765/telsiz?token=..." autocapitalize="off" autocomplete="off" spellcheck="false">
+    <input id="urlInput" type="text" placeholder="wss://192.168.x.x:8765/telsiz?token=..." autocapitalize="off" autocomplete="off" spellcheck="false">
     <button id="connBtn" class="btn">Bağlan</button>
   </div>
 
@@ -196,8 +196,13 @@
     const div = document.createElement('div');
     div.className = 'msg ' + cls;
     const now = new Date().toLocaleTimeString('tr-TR', { hour12: false });
-    div.innerHTML = `<div class="meta">${meta ? meta + ' · ' : ''}${now}</div><div></div>`;
-    div.lastElementChild.textContent = text;
+    // innerHTML YOK: meta da (ör. köprüden gelen durum) metin olarak eklenir (XSS'e kapalı)
+    const metaEl = document.createElement('div');
+    metaEl.className = 'meta';
+    metaEl.textContent = `${meta ? meta + ' · ' : ''}${now}`;
+    const textEl = document.createElement('div');
+    textEl.textContent = text;
+    div.append(metaEl, textEl);
     logEl.appendChild(div);
     logEl.scrollTop = logEl.scrollHeight;
   }
@@ -210,15 +215,59 @@
   // Varsayılan adresi URL parametresinden, localStorage'dan veya host IP'sinden doldur
   const params = new URLSearchParams(location.search);
   const paramWs = params.get('ws');
-  const savedUrl = localStorage.getItem('drone_ws_url');
+  // kayıtlı adres token'sız tutulur (eski sürümlerin token'lı kaydı da burada temizlenir)
+  function tokensiz(adres) {
+    try {
+      const u = new URL(/^wss?:\/\//i.test(adres) ? adres : `wss://${adres}`);
+      u.searchParams.set('token', '');
+      return u.toString();
+    } catch (_) { return ''; }
+  }
+  let savedUrl = null;
+  try {
+    savedUrl = localStorage.getItem('drone_ws_url');
+    if (savedUrl) { savedUrl = tokensiz(savedUrl); localStorage.setItem('drone_ws_url', savedUrl); }
+  } catch (_) {}
   const defaultHost = location.hostname || '127.0.0.1';
-  urlInput.value = paramWs || savedUrl || `ws://${defaultHost}:8765/telsiz?token=`;
+  // köprü TLS'li mi? web sunucusu köprünün şemasını/portunu bildirir (token'ı ASLA vermez)
+  let kopru = { sema: 'wss', port: 8765, yol: '/telsiz', parmakizi: '' };
+  urlInput.value = paramWs || savedUrl || `wss://${defaultHost}:8765/telsiz?token=`;
   updateHint();
+  fetch('kopru.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).then(b => {
+    if (!b || !b.sema) return;
+    kopru = { ...kopru, ...b };
+    if (!paramWs && !savedUrl) urlInput.value = `${kopru.sema}://${defaultHost}:${kopru.port}${kopru.yol}?token=`;
+    // eski kayıt (ws://) TLS'li köprüye bağlanamaz: şemayı köprününkiyle eşitle
+    if (savedUrl && !paramWs) {
+      try {
+        const u = new URL(/^wss?:\/\//i.test(savedUrl) ? savedUrl : `${kopru.sema}://${savedUrl}`);
+        if (u.protocol !== kopru.sema + ':') {
+          u.protocol = kopru.sema + ':';
+          urlInput.value = u.toString();
+          addLog(`Köprü ${kopru.sema}:// kullanıyor; kayıtlı adres güncellendi.`, 'warn', 'Bağlantı');
+        }
+      } catch (_) {}
+    }
+  }).catch(() => {});
+
+  function sertifikaAdresi(wsUrl) {
+    const u = new URL(wsUrl);
+    return `https://${u.host}/`;
+  }
+
+  function addLinkLog(text, href, linkText, cls = 'warn', meta = 'Bağlantı') {
+    addLog(text, cls, meta);
+    const a = document.createElement('a');
+    a.href = href; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = linkText;
+    a.style.display = 'block'; a.style.marginTop = '6px'; a.style.color = '#6cf';
+    logEl.lastElementChild.appendChild(a);
+  }
 
   function parseWsAddress(raw) {
     let s = raw.trim();
     if (!s) throw new Error('Sunucu adresi boş.');
-    if (!/^wss?:\/\//i.test(s)) s = 'ws://' + s;
+    if (!/^wss?:\/\//i.test(s)) s = (kopru.sema || 'wss') + '://' + s;
     const u = new URL(s);
     const token = u.searchParams.get('token') || '';
     const wsUrl = `${u.protocol}//${u.host}${u.pathname || '/telsiz'}`;
@@ -248,7 +297,8 @@
       addLog('Geçersiz adres: ' + e.message, 'err', 'Bağlantı');
       return;
     }
-    localStorage.setItem('drone_ws_url', parsed.full);
+    // token localStorage'a YAZILMAZ: sayfadaki bir açık onu ele geçiremesin
+    try { localStorage.setItem('drone_ws_url', tokensiz(parsed.full)); } catch (_) {}
     setStatus('Bağlanıyor...', 'warn');
     connBtn.textContent = 'Kes';
     connBtn.className = 'btn sec';
@@ -320,6 +370,14 @@
     };
 
     ws.onerror = () => {
+      if (parsed.wsUrl.startsWith('wss:') && !connected) {
+        // tarayıcı kendinden imzalı sertifikayı sessizce reddeder: önce bir kez onaylanmalı
+        const izi = kopru.parmakizi ? ` Onaylarken sertifikanın SHA-256 parmak izinin ${kopru.parmakizi.match(/.{2}/g).join(':')}… ile başladığını kontrol edin.` : '';
+        addLinkLog('Şifreli bağlantı kurulamadı. Köprünün sertifikası bu tarayıcıda henüz onaylanmadı olabilir: '
+          + 'aşağıdaki bağlantıyı açın, uyarıda "Yine de devam et / Bu web sitesini ziyaret et" deyin, sonra tekrar Bağlan\'a basın.' + izi,
+          sertifikaAdresi(parsed.wsUrl), '🔐 Sertifikayı onayla: ' + sertifikaAdresi(parsed.wsUrl));
+        return;
+      }
       addLog('WebSocket bağlantı hatası. PC IP, port (8765) ve aynı Wi-Fi ağında olduğunuzu kontrol edin.', 'err', 'Bağlantı');
     };
 
@@ -464,7 +522,16 @@
   pttBtn.addEventListener('pointercancel', () => stopPtt(true));
   pttBtn.addEventListener('pointerleave', () => { if (recording) stopPtt(false); });
 
-  if (paramWs) connect();
+  // ?ws= ile otomatik bağlantı yalnızca bu sayfayı sunan makinedeki köprüye: zararlı bir bağlantı
+  // sayfayı yabancı bir sunucuya bağlatamasın (başka adres verildiyse kullanıcı Bağlan'a basar)
+  if (paramWs) {
+    let ayniHost = false;
+    try {
+      ayniHost = new URL(/^wss?:\/\//i.test(paramWs) ? paramWs : `wss://${paramWs}`).hostname === location.hostname;
+    } catch (_) {}
+    if (ayniHost) connect();
+    else addLog('Bağlantı adresi başka bir makineyi gösteriyor; güveniyorsanız Bağlan\'a basın.', 'warn', 'Bağlantı');
+  }
 })();
 </script>
 </body>

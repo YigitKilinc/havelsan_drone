@@ -135,6 +135,14 @@ class WSBaglanti:
             return None
 
 
+ONAY_SAYFASI = (
+    '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+    '<title>Telsiz köprüsü</title><body style="font-family:sans-serif;padding:24px">'
+    '<h2>✅ Telsiz köprüsünün sertifikası kabul edildi</h2>'
+    '<p>Bu sekmeyi kapatıp Web Telsiz sayfasına dönün ve <b>Bağlan</b>a basın.</p></body>\n'
+)
+
+
 async def _el_sikis(okuyucu, yazici, yol: str) -> Optional[str]:
     """başarılıysa istenen yolu döner; değilse http hatası yazıp None döner"""
     try:
@@ -152,11 +160,15 @@ async def _el_sikis(okuyucu, yazici, yol: str) -> Optional[str]:
             k, v = s.split(':', 1)
             basliklar[k.strip().lower()] = v.strip()
 
-    def cevap(durum: str, govde: str = ''):
-        yazici.write(f'HTTP/1.1 {durum}\r\nContent-Length: {len(govde.encode())}\r\n'
+    def cevap(durum: str, govde: str = '', tur: str = 'text/plain; charset=utf-8'):
+        yazici.write(f'HTTP/1.1 {durum}\r\nContent-Type: {tur}\r\nContent-Length: {len(govde.encode())}\r\n'
                      f'Connection: close\r\n\r\n{govde}'.encode())
 
     istenen = urlsplit(hedef).path
+    if yontem == 'GET' and istenen == '/' and 'upgrade' not in basliklar:
+        # web telsiz: tarayıcı kendinden imzalı sertifikayı bu sayfayı açıp onaylayınca wss:// bağlanabilir
+        cevap('200 OK', ONAY_SAYFASI, 'text/html; charset=utf-8')
+        return None
     if yontem != 'GET' or istenen != yol:
         cevap('404 Not Found', f'telsiz köprüsü burada: {yol}\n')
         return None

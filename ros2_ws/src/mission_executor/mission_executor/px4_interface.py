@@ -6,15 +6,14 @@ import math
 from typing import Tuple, Optional
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy, HistoryPolicy
+from rclpy.serialization import deserialize_message
 
 from px4_msgs.msg import (
     BatteryStatus,
     OffboardControlMode,
     TrajectorySetpoint,
     VehicleCommand,
-    VehicleLandDetected,
     VehicleLocalPosition,
-    VehicleGlobalPosition,
     VehicleStatus,
 )
 
@@ -31,7 +30,7 @@ NAV_AUTO_PRECLAND = getattr(VehicleStatus, 'NAVIGATION_STATE_AUTO_PRECLAND', 20)
 class PX4Interface:
     """PX4 autopilot ile konuşan yardımcı sürücü sınıfı"""
 
-    def __init__(self, node: Node, telemetri_zaman_asimi_s: float = 0.5):
+    def __init__(self, node: Node, telemetri_zaman_asimi_s: float = 1.5):
         self.node = node
         self.telemetri_zaman_asimi_s = float(telemetri_zaman_asimi_s)
 
@@ -61,29 +60,11 @@ class PX4Interface:
             VehicleCommand, "/fmu/in/vehicle_command", self.qos_pub
         )
 
-        # subscriber'lar (PX4'ten veri dinleyenler)
+        # subscriber'lar (PX4 v1.15 uXRCE-DDS üzerinde fiilen yayınlanan ve kullanılan topic'ler)
         self.sub_local_pos = self.node.create_subscription(
             VehicleLocalPosition,
             "/fmu/out/vehicle_local_position",
             self._cb_local_position,
-            self.qos_sub,
-        )
-        self.sub_local_pos_v1 = self.node.create_subscription(
-            VehicleLocalPosition,
-            "/fmu/out/vehicle_local_position_v1",
-            self._cb_local_position,
-            self.qos_sub,
-        )
-        self.sub_global_pos = self.node.create_subscription(
-            VehicleGlobalPosition,
-            "/fmu/out/vehicle_global_position",
-            self._cb_global_position,
-            self.qos_sub,
-        )
-        self.sub_global_pos_v1 = self.node.create_subscription(
-            VehicleGlobalPosition,
-            "/fmu/out/vehicle_global_position_v1",
-            self._cb_global_position,
             self.qos_sub,
         )
         self.sub_status = self.node.create_subscription(
@@ -92,21 +73,16 @@ class PX4Interface:
             self._cb_vehicle_status,
             self.qos_sub,
         )
-        self.sub_status_v1 = self.node.create_subscription(
-            VehicleStatus,
-            "/fmu/out/vehicle_status_v1",
-            self._cb_vehicle_status,
+        # batarya 100 Hz gelir; raw=True ile saniyede yalnızca 1 kez deserialize edilerek CPU yükü azaltılır
+        self._son_batarya_ns: int = 0
+        self._batarya_aralik_ns: int = 1_000_000_000
+        self.sub_battery = self.node.create_subscription(
+            BatteryStatus,
+            "/fmu/out/battery_status",
+            self._cb_battery_raw,
             self.qos_sub,
+            raw=True,
         )
-        # iniş algılama (havada/yerde) ve batarya: güvenlik katmanı için
-        self._ek_abonelikler = []
-        for ek in ("", "_v1"):
-            self._ek_abonelikler.append(self.node.create_subscription(
-                VehicleLandDetected, f"/fmu/out/vehicle_land_detected{ek}",
-                self._cb_land_detected, self.qos_sub))
-            self._ek_abonelikler.append(self.node.create_subscription(
-                BatteryStatus, f"/fmu/out/battery_status{ek}",
-                self._cb_battery, self.qos_sub))
 
         # drone durum değişkenleri
         self.x: float = 0.0
@@ -125,6 +101,9 @@ class PX4Interface:
         # PX4 durum bayrakları
         self.arming_state: int = 0
         self.nav_state: int = 0
+        self.takeoff_time: int = 0
+        self.pre_flight_checks_pass: bool = True
+        self.failsafe: bool = False
         self.veri_aliyor_mu: bool = False
 
         # konum geçerliliği ve tazeliği
@@ -203,10 +182,15 @@ class PX4Interface:
 
     @property
     def yerde(self) -> bool:
-        """iniş algılayıcısına göre yerde mi?"""
+        """iniş algılayıcısına göre yerde mi?
+
+        vehicle_land_detected uxrce-dds ile köprülenmediği için `landed` genelde None kalır; o zaman
+        VehicleStatus.takeoff_time kullanılır: armed ama kalkış hiç algılanmadıysa (0) hâlâ yerde."""
         if self.landed is not None:
             return bool(self.landed)
-        return not self.armed
+        if not self.armed:
+            return True
+        return self.takeoff_time == 0
 
     @property
     def havada(self) -> bool:
@@ -250,28 +234,31 @@ class PX4Interface:
         self._son_konum_ns = self.node.get_clock().now().nanoseconds
         self.veri_aliyor_mu = True
 
-    def _cb_land_detected(self, msg: VehicleLandDetected):
-        self.landed = bool(msg.landed)
+    def _cb_battery_raw(self, raw_msg: bytes):
+        """100 Hz battery_status ham verisini saniyede en fazla 1 kez deserialize eder"""
+        now_ns = self.node.get_clock().now().nanoseconds
+        if self._son_batarya_ns and (now_ns - self._son_batarya_ns) < self._batarya_aralik_ns:
+            return
+        self._son_batarya_ns = now_ns
+        self._cb_battery(deserialize_message(raw_msg, BatteryStatus))
 
     def _cb_battery(self, msg: BatteryStatus):
         self.batarya_kalan = float(msg.remaining)
-
-    def _cb_global_position(self, msg: VehicleGlobalPosition):
-        """PX4 küresel gps konumunu günceller"""
-        self.lat = msg.lat
-        self.lon = msg.lon
-        self.alt = msg.alt
 
     def _cb_vehicle_status(self, msg: VehicleStatus):
         """PX4 arm/nav uçuş modunu günceller"""
         self.arming_state = msg.arming_state
         self.nav_state = msg.nav_state
+        # kalkış algılandığı an (PX4 commander); disarm'da 0'a döner. armed + 0 = henüz yerden kesilmedi
+        self.takeoff_time = int(getattr(msg, 'takeoff_time', 0))
+        self.pre_flight_checks_pass = bool(getattr(msg, 'pre_flight_checks_pass', True))
+        self.failsafe = bool(getattr(msg, 'failsafe', False))
 
     # yardımcı zaman fonksiyonu
 
     def _get_timestamp_microseconds(self) -> int:
-        """PX4 mesajları için mikrosaniye cinsinden zaman damgası üretir"""
-        return int(self.node.get_clock().now().nanoseconds / 1000)
+        """0 döndürerek PX4 ucdr_deserialize'ın kendi hrt_absolute_time() damgasını kullanmasını sağlar; timesync kaymasında sahte offboard zaman aşımını önler"""
+        return 0
 
     # vehicle command gönderme metodları
 
@@ -406,10 +393,17 @@ class PX4Interface:
         sp.yaw = float(self.hedef_yaw)
         self.pub_trajectory_setpoint.publish(sp)
 
-    def setpoint_yayinla(self, dt: float = 0.05):
-        """20 hz periyodik offboard kontrol modu ve hız sınırlı (hiz * dt) TrajectorySetpoint yayını"""
+    def setpoint_yayinla(self, dt: float = 0.05, yorunge: bool = True):
+        """20 hz periyodik offboard kontrol modu ve hız sınırlı (hiz * dt) TrajectorySetpoint yayını
+
+        yorunge=False: yalnızca offboard kalp atışı. PX4 kendi otomatik modundayken (LAND/RTL)
+        TrajectorySetpoint yayınlanmamalı: aynı uORB konusuna (trajectory_setpoint) düşüp PX4'ün iniş
+        görevinin setpoint'iyle karışır; iniş algılayıcısı 'in_descend'i titrek görür, inişi hiç
+        algılamaz ve motorlar yerde armed kalır."""
         self._setpoint_ilerlet(dt=dt)
         self.offboard_kontrol_modu_yayinla(position=True)
+        if not yorunge:
+            return
         sp = TrajectorySetpoint()
         sp.timestamp = self._get_timestamp_microseconds()
         sp.position = [float(self.setpoint_x), float(self.setpoint_y), float(self.setpoint_z)]

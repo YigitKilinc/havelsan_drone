@@ -8,15 +8,16 @@ SRC = os.path.join(BURASI, '..', '..', 'ros2_ws', 'src')
 sys.path[:0] = [os.path.join(BURASI, 'stubs')] + [
     os.path.join(SRC, p) for p in ('mission_executor', 'command_parser', 'map_tools')]
 from drone_interfaces.msg import CommandList, DroneCommand  # noqa: E402
-from mission_executor.geo import haversine_m  # noqa: E402
+from map_tools.yer import haversine_m  # noqa: E402
 from px4_msgs.msg import VehicleLandDetected, VehicleLocalPosition, VehicleStatus  # noqa: E402
 from rclpy.node import WORLD  # noqa: E402
-from std_msgs.msg import Empty, String  # noqa: E402
+from std_msgs.msg import String  # noqa: E402
 
 REF = (39.9208, 32.8541)  # PX4 kalkis noktasi (stub VehicleLocalPosition ref_lat/ref_lon)
-WORLD['px4_out'] = ['/fmu/out/vehicle_local_position', '/fmu/out/vehicle_status_v1',
+WORLD['px4_out'] = ['/fmu/out/vehicle_local_position', '/fmu/out/vehicle_status',
                     '/fmu/out/vehicle_land_detected']
-WORLD['params'] = {'max_irtifa': 600.0, 'llm_acik': False, 'seyir_irtifasi_m': 30.0, 'en_uzak_m': 1000.0}
+# safety.py geofence'i 300 m: test yerleri onun içinde, harita sınırı (en_uzak_m) 280 m
+WORLD['params'] = {'llm_acik': False, 'seyir_irtifasi_m': 30.0, 'en_uzak_m': 280.0}
 
 
 def nokta(kuzey_m, dogu_m):
@@ -24,9 +25,9 @@ def nokta(kuzey_m, dogu_m):
     return (REF[0] + kuzey_m / 111320.0, REF[1] + dogu_m / (111320.0 * math.cos(math.radians(REF[0]))))
 
 
-YERLER = {'hastane': ('Test Hastanesi', *nokta(300, 200)), 'park': ('Test Parkı', *nokta(-150, 100)),
-          'eczane': ('Test Eczanesi', *nokta(0, -250))}
-ISIMLER = {'Kızılay Meydanı': ('Kızılay Meydanı', *nokta(100, -300)), 'Anıtkabir': ('Anıtkabir', *nokta(500, -1700))}
+YERLER = {'hastane': ('Test Hastanesi', *nokta(150, 100)), 'park': ('Test Parkı', *nokta(-100, 60)),
+          'eczane': ('Test Eczanesi', *nokta(0, -120))}
+ISIMLER = {'Kızılay Meydanı': ('Kızılay Meydanı', *nokta(80, -150)), 'Anıtkabir': ('Anıtkabir', *nokta(500, -1700))}
 
 
 class SahteSaglayici:
@@ -51,7 +52,7 @@ class Arac:
 
     def __init__(s):
         s.x = s.y = s.z = 0.0
-        s.armed, s.nav, s.landed, s.sp = False, 4, True, None
+        s.armed, s.nav, s.landed, s.sp, s.kalkis_ani = False, 4, True, None, 0
         top = WORLD['topics'].setdefault
         top('/fmu/in/trajectory_setpoint', []).append(lambda m: setattr(s, 'sp', m))
         top('/fmu/in/vehicle_command', []).append(s.cmd_cb)
@@ -73,29 +74,44 @@ class Arac:
         elif s.armed and s.nav == 18:
             s.z = min(0.0, s.z + 1.5 * dt)
             if s.z >= 0:
-                s.armed, s.nav = False, 4
+                s.armed, s.nav, s.kalkis_ani = False, 4, 0
+        if s.z < -0.2 and not s.kalkis_ani:
+            s.kalkis_ani = WORLD['t']
         s.landed = s.z > -0.2 and not (s.armed and s.nav == 14 and s.sp and s.sp.position[2] < -0.3)
         for t, m in [('/fmu/out/vehicle_local_position', VehicleLocalPosition(x=s.x, y=s.y, z=s.z)),
-                     ('/fmu/out/vehicle_status_v1', VehicleStatus(arming_state=2 if s.armed else 1, nav_state=s.nav)),
+                     ('/fmu/out/vehicle_status', VehicleStatus(arming_state=2 if s.armed else 1, nav_state=s.nav,
+                                                               takeoff_time=s.kalkis_ani)),
                      ('/fmu/out/vehicle_land_detected', VehicleLandDetected(landed=s.landed))]:
             for cb in WORLD['topics'].get(t, []):
                 cb(m)
 
 
-from command_parser.harita_parser_node import HaritaParserNode  # noqa: E402
-from map_tools.harita_node import HaritaNode  # noqa: E402
-from mission_executor.executor_node import ExecutorNode  # noqa: E402
+import threading  # noqa: E402
+import types  # noqa: E402
 
-ex = ExecutorNode()
+import map_tools.harita_node as harita_modulu  # noqa: E402
+from command_parser.harita_parser_node import HaritaParserNode  # noqa: E402
+from mission_executor.executor_node import MissionExecutorNode  # noqa: E402
+
+
+class _ElleIsci:
+    """harita_node işçi thread'ini başlatma: kuyruğu harita_isle() deterministik olarak boşaltır"""
+    def __init__(self, **kw): pass
+    def start(self): pass
+
+
+harita_modulu.saglayici_olustur = lambda *a, **kw: SahteSaglayici()
+harita_modulu.threading = types.SimpleNamespace(Lock=threading.Lock, Thread=_ElleIsci)
+
+ex = MissionExecutorNode()
 # harita.launch.py'deki remapping: yurutucu /drone/command yerine /drone/command_harita dinler
 ex_cb = WORLD['topics']['/drone/command'].pop()
 WORLD['topics'].setdefault('/drone/command_harita', []).append(ex_cb)
 pa = HaritaParserNode()
-hn = HaritaNode(saglayici=SahteSaglayici(), thread=False)
+hn = harita_modulu.HaritaNode()
 arac = Arac()
-fb, olcumler = [], []
+fb = []
 WORLD['topics'].setdefault('/drone/feedback', []).append(lambda m: fb.append((m.durum, m.mesaj)))
-WORLD['topics'].setdefault('/latency/olcum', []).append(olcumler.append)
 
 
 def calis(sn):
@@ -110,15 +126,20 @@ def calis(sn):
 
 
 def harita_isle():
-    """harita_node'un isci thread'inin yaptigi: kuyruktakileri sirayla isle"""
-    while not hn._kuyruk.empty():
-        hn.isle(*hn._kuyruk.get())
+    """harita_node._isci'nin yaptigi: kuyruktakileri sirayla isle, sonra sayaci dusur"""
+    while not hn._is_kuyrugu.empty():
+        try:
+            hn.isle(*hn._is_kuyrugu.get())
+        finally:
+            with hn._kilit:
+                hn._bekleyen = max(0, hn._bekleyen - 1)
 
 
 def metin(s):
     print(f'\n>>> "{s}"')
     for cb in WORLD['topics']['/voice/text']:
         cb(String(data=s))
+    pa._is_kuyrugu.join()  # parser işçisi cümleyi çözsün
 
 
 def komut(*adimlar):
@@ -131,13 +152,13 @@ def komut(*adimlar):
 def bekle_bitis(maks=200):
     for _ in range(int(maks / 0.5)):
         calis(0.5)
-        if ex.aktif is None and not ex.kuyruk:
+        if ex.aktif is None and not ex.komut_kuyrugu:
             break
     print(f'    x={arac.x:.1f} y={arac.y:.1f} irtifa={-arac.z:.1f}')
 
 
 def ned(yer):
-    from mission_executor.geo import enlem_boylam_to_ned
+    from mission_executor.safety import enlem_boylam_to_ned
     return enlem_boylam_to_ned(yer[1], yer[2], *REF)
 
 
@@ -159,8 +180,7 @@ assert -arac.z > 12 and math.hypot(arac.x, arac.y) < 5, 'once tirmanmali, yatay 
 bekle_bitis()
 hx, hy = ned(YERLER['hastane'])
 assert abs(arac.x - hx) < 1 and abs(arac.y - hy) < 1 and abs(arac.z + 30) < 0.6
-assert 'uzaktaki Test Hastanesi' in son_mesaj('bilgi'), fb
-assert olcumler and olcumler[-1].kaynak == 'hizli_yol' and olcumler[-1].t2_komut_hazir.sec >= 0
+assert 'uzaktaki Test Hastanesi' in son_mesaj('BILGI'), fb
 
 # 2) siralama: harita aramasi beklerken gelen "sonra 5 metre yüksel" onu sollamaz
 metin('en yakın parka git')
@@ -178,16 +198,17 @@ metin('dur')
 harita_isle()
 calis(5)
 assert math.hypot(arac.x - x0, arac.y - y0) < 0.5, 'dur sonrasi eczaneye gitmemeli'
-assert 'iptal' in son_mesaj('reddedildi'), fb
+assert 'iptal' in son_mesaj('REDDEDILDI'), fb
+assert hn._bekleyen == 0, 'dur ile atılan iş sayaçta asılı kalmamalı'
 
 # 4) cok uzak / bulunamadi / servis yok: drone hic hareket etmez
 komut({'komut': 'yere_git', 'ad': 'Anıtkabir'})
 harita_isle()
 calis(2)
-assert 'sınır 1.0 km' in son_mesaj('reddedildi') and math.hypot(arac.x - x0, arac.y - y0) < 0.5
+assert 'sınır 280 m' in son_mesaj('REDDEDILDI') and math.hypot(arac.x - x0, arac.y - y0) < 0.5
 metin('en yakın itfaiyeye git')
 harita_isle()
-assert 'itfaiye bulunamadı' in son_mesaj('reddedildi')
+assert "'itfaiye' bulunamadı" in son_mesaj('REDDEDILDI'), fb[-3:]
 
 # 5) yere_git isimle (llm kapali: terminalden komut) ve normal komutlar beklemeden gecer
 komut({'komut': 'yere_git', 'ad': 'Kızılay Meydanı'})
@@ -200,10 +221,10 @@ assert hn._bekleyen == 0 and ex.aktif is not None, 'harita disi komut beklememel
 bekle_bitis()
 assert abs(arac.z + 25) < 0.6
 
-# 6) acil dur topic'i de bekleyen harita aramasini iptal eder
+# 6) telsiz köprüsünün ACİL DUR'u (doğrudan /drone/command'a 'dur') bekleyen aramayı iptal eder
 metin('en yakın hastaneye git')
-for cb in WORLD['topics']['/drone/emergency_stop']:
-    cb(Empty())
+assert hn._bekleyen == 1
+komut({'komut': 'dur'})
 harita_isle()
 calis(3)
 assert abs(arac.x - kx) < 0.5 and abs(arac.y - ky) < 0.5

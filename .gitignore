@@ -45,8 +45,6 @@ secrets*
 .vscode/
 .idea/
 
-# makineye ozel yollar
-scripts/yerel_ayarlar.sh
-
-# QR için proje içi sanal ortam (./baslat.sh qr-kur)
+# QR üretici paketi (./baslat.sh qr-kur)
 .qr_venv/
+logs/

@@ -11,7 +11,9 @@ class VehicleCommand(_M):
 class VehicleLocalPosition(_M): _d = dict(x=0., y=0., z=0., vx=0., vy=0., vz=0., heading=0., xy_valid=True, z_valid=True, xy_global=True, ref_lat=39.9208, ref_lon=32.8541)
 class VehicleGlobalPosition(_M): _d = dict(lat=0., lon=0., alt=0.)
 class VehicleStatus(_M):
-    _d = dict(arming_state=1, nav_state=4)
+    _d = dict(arming_state=1, nav_state=4, takeoff_time=0, pre_flight_checks_pass=True, failsafe=False)
     ARMING_STATE_ARMED = 2; NAVIGATION_STATE_OFFBOARD = 14
+    NAVIGATION_STATE_AUTO_LAND = 18; NAVIGATION_STATE_AUTO_RTL = 5; NAVIGATION_STATE_AUTO_PRECLAND = 20
+    NAVIGATION_STATE_DESCEND = 12
 class BatteryStatus(_M): _d = dict(remaining=0.9)
 class VehicleLandDetected(_M): _d = dict(landed=True)

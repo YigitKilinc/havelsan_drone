@@ -21,22 +21,21 @@
 #   SAGLAYICI=yerel|osm|google   Harita sağlayıcısı (HARITA=1 iken, varsayılan: yerel)
 #   MOBIL_KOPRU=1|0              mobile_bridge telsiz köprüsü (varsayılan: 1 — açık)
 #   WEB_TELSIZ=1|0               iPhone/PC tarayıcı arayüzü, port 8090 (varsayılan: 1 — açık)
-#   TOKEN=1453                   Sabit telsiz token'ı (varsayılan: 1453; TOKEN="" = rastgele)
+#   TOKEN=...                    Sabit telsiz token'ı (varsayılan: boş = her açılışta rastgele;
+#                                telefon QR ile bağlanır, token'ı elle yazmaya gerek yok)
 #   TLS=true|false               telsiz.launch.py destekliyorsa wss:// (varsayılan: true)
 #   ORTAK_TOKEN_MODU=operator|izleyici|kapali
 #                                Ortak token'ın yetkisi (varsayılan: operator = komut verebilir)
-#   ADMIN_TOKEN=1453             Sabit yönetici anahtarı (varsayılan: 1453)
+#   ADMIN_TOKEN=...              Sabit yönetici anahtarı (varsayılan: boş = her açılışta rastgele)
 #   SES=0|1                      Bilgisayar mikrofonu STT düğümü (varsayılan: 0)
 #   NO_TMUX=0|1                  1 ise tmux yerine arka plan + logs/ modu (varsayılan: 0)
-#   PX4_TEMIZ_ORTAM=1|0          PX4/Gazebo öncesi snap (VS Code) bulaşmasını temizle + ROS'u yükle
-#                                (yoksa gz sim düşer / libgz-*.so bulunamaz) (varsayılan: 1)
-#   PX4_DIR=/yol                 PX4-Autopilot dizini (boşsa proje içi, sonra ~/PX4-Autopilot)
 # ==============================================================================
 set -euo pipefail
 
 KOK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OTURUM="${OTURUM:-drone}"
 LOG_DIZIN="$KOK/logs"
+DDS_XML="$KOK/scripts/fastdds_localhost_udp.xml"
 
 # Varsayılan seçenekler
 DUNYA="${DUNYA:-ankara}"
@@ -45,15 +44,14 @@ SAGLAYICI="${SAGLAYICI:-yerel}"
 MOBIL_KOPRU="${MOBIL_KOPRU:-1}"
 WEB_TELSIZ="${WEB_TELSIZ:-1}"
 WEB_PORT="${WEB_PORT:-8090}"
-TOKEN="${TOKEN-1453}"
+TOKEN="${TOKEN-}"
 ORTAK_TOKEN_MODU="${ORTAK_TOKEN_MODU:-operator}"
-ADMIN_TOKEN="${ADMIN_TOKEN-1453}"
+ADMIN_TOKEN="${ADMIN_TOKEN-}"
 QR_BEKLE="${QR_BEKLE:-0}"   # QR komutu köprü adresini en çok bu kadar sn bekler (tmux'ta 90)
 ADRES_DOSYASI="$HOME/.config/drone_telsiz/adres.txt"
 TLS="${TLS:-true}"
 SES="${SES:-0}"
 NO_TMUX="${NO_TMUX:-0}"
-export PX4_TEMIZ_ORTAM="${PX4_TEMIZ_ORTAM:-1}"
 LLM_PORT="${LLM_PORT:-8080}"
 
 export PATH="$HOME/.local/bin:$PATH"
@@ -102,15 +100,18 @@ ros_ortam_komutu() {
     if [ -n "$VENV_SITE" ]; then
         k="$k && export PYTHONPATH=\"\${PYTHONPATH:+\$PYTHONPATH:}$VENV_SITE\""
     fi
+    k="$k && export ROS_AUTOMATIC_DISCOVERY_RANGE=\"\${ROS_AUTOMATIC_DISCOVERY_RANGE:-LOCALHOST}\""
+    if [ -f "$DDS_XML" ]; then
+        k="$k && export FASTDDS_DEFAULT_PROFILES_FILE=\"\${FASTDDS_DEFAULT_PROFILES_FILE:-$DDS_XML}\""
+    fi
     echo "$k"
 }
 
 px4_komutu() {
-    # temiz_ortam.sh: snap (VS Code) bulaşmasını temizler, ROS'un gz kütüphanelerini yükler
     if [ "$DUNYA" = "ankara" ] && [ -x "$KOK/simulasyon/gazebo_ankara.sh" ]; then
-        echo "PX4_DIR=\"$PX4_DIZIN\" \"$KOK/simulasyon/gazebo_ankara.sh\""
+        echo "\"$KOK/simulasyon/gazebo_ankara.sh\""
     else
-        echo "source \"$KOK/simulasyon/temiz_ortam.sh\" && cd \"$PX4_DIZIN\" && PX4_HOME_LAT=${PX4_HOME_LAT:-39.9208} PX4_HOME_LON=${PX4_HOME_LON:-32.8541} PX4_HOME_ALT=${PX4_HOME_ALT:-850} HEADLESS=${HEADLESS:-} make px4_sitl gz_x500"
+        echo "cd \"$PX4_DIZIN\" && PX4_HOME_LAT=${PX4_HOME_LAT:-39.9208} PX4_HOME_LON=${PX4_HOME_LON:-32.8541} PX4_HOME_ALT=${PX4_HOME_ALT:-850} HEADLESS=${HEADLESS:-} make px4_sitl gz_x500"
     fi
 }
 
@@ -128,13 +129,13 @@ telsiz_launch_komutu() {
         cmd="$cmd token:=$TOKEN"
     fi
     local launch_dosya="$KOK/ros2_ws/src/mobile_bridge/launch/telsiz.launch.py"
-    if [ -f "$launch_dosya" ] && grep -q "DeclareLaunchArgument('ortak_token_modu'" "$launch_dosya"; then
+    if [ -f "$launch_dosya" ] && grep -q "'ortak_token_modu'" "$launch_dosya"; then
         cmd="$cmd ortak_token_modu:=$ORTAK_TOKEN_MODU"
         if [ -n "$ADMIN_TOKEN" ]; then
             cmd="$cmd admin_token:=$ADMIN_TOKEN"
         fi
     fi
-    if [ -f "$launch_dosya" ] && grep -q "DeclareLaunchArgument('tls'" "$launch_dosya"; then
+    if [ -f "$launch_dosya" ] && grep -q "'tls'" "$launch_dosya"; then
         cmd="$cmd tls:=$TLS"
     fi
     echo "$cmd"
@@ -219,6 +220,7 @@ kullanicilari_listele() {
     "$py" "$KOK/scripts/qr_olustur.py" --liste
 }
 
+
 durum_goster() {
     echo "================ SİSTEM DURUMU ================"
     if command -v tmux >/dev/null 2>&1 && tmux has-session -t "$OTURUM" 2>/dev/null; then
@@ -276,13 +278,17 @@ durdur_hepsi() {
     pkill -f "llama-server" 2>/dev/null || true
     pkill -f "MicroXRCEAgent" 2>/dev/null || true
     pkill -f "px4_sitl|bin/px4" 2>/dev/null || true
+    rm -f /dev/shm/fastrtps_* /dev/shm/fastdds_* 2>/dev/null || true
     echo "✅ Temizlendi."
 }
 
 derle_hepsi() {
     echo "🛠️ ROS 2 çalışma alanı derleniyor ($ROS_DISTRO_SECILI)..."
+    # ROS setup.bash tanımsız değişkenlere dokunur (AMENT_TRACE_SETUP_FILES): set -u altında kaynaklanamaz
+    set +u
     # shellcheck disable=SC1090
     source "/opt/ros/$ROS_DISTRO_SECILI/setup.bash"
+    set -u
     cd "$KOK/ros2_ws"
     colcon build --symlink-install
     echo "✅ Derleme tamamlandı."
@@ -303,6 +309,11 @@ on_kontroller() {
     fi
     if ! command -v MicroXRCEAgent >/dev/null 2>&1; then
         echo "❌ MicroXRCEAgent PATH içinde bulunamadı."
+        exit 1
+    fi
+    if pgrep -x "MicroXRCEAgent" >/dev/null 2>&1 || pgrep -f "mission_executor.*executor" >/dev/null 2>&1; then
+        echo "❌ Halihazırda çalışan MicroXRCEAgent veya mission_executor tespit edildi."
+        echo "   Çift oturum çakışmasını önlemek için önce './baslat.sh durdur' çalıştırın."
         exit 1
     fi
 }
@@ -330,8 +341,12 @@ for i in \$(seq 1 60); do curl -fsS http://127.0.0.1:$LLM_PORT/health >/dev/null
         "cd \"$KOK\" && $PX4_CMD; exec bash"
 
     # 2. MicroXRCEAgent
+    local AGENT_ENV_PREFIX=""
+    if [ -f "$DDS_XML" ]; then
+        AGENT_ENV_PREFIX="export FASTRTPS_DEFAULT_PROFILES_FILE=\"$DDS_XML\" && "
+    fi
     tmux new-window -t "$OTURUM" -n agent \
-        "export PATH=\"$HOME/.local/bin:\$PATH\"; export LD_LIBRARY_PATH=\"$HOME/.local/lib:$KOK/Micro-XRCE-DDS-Agent/build\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}\"; sleep 2; MicroXRCEAgent udp4 -p 8888; exec bash"
+        "export PATH=\"$HOME/.local/bin:\$PATH\"; export LD_LIBRARY_PATH=\"$HOME/.local/lib:$KOK/Micro-XRCE-DDS-Agent/build\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}\"; ${AGENT_ENV_PREFIX}sleep 2; MicroXRCEAgent udp4 -p 8888; exec bash"
 
     # 3. LLM Sunucusu (llama-server)
     tmux new-window -t "$OTURUM" -n llm \
@@ -407,6 +422,7 @@ arka_planda_baslat() {
         pkill -f "llama-server" 2>/dev/null || true
         pkill -f "MicroXRCEAgent" 2>/dev/null || true
         pkill -f "px4_sitl|bin/px4" 2>/dev/null || true
+        rm -f /dev/shm/fastrtps_* /dev/shm/fastdds_* 2>/dev/null || true
         exit 0
     }
     trap temizle INT TERM EXIT
@@ -426,7 +442,11 @@ arka_planda_baslat() {
     sleep 3
 
     echo "  [2/6] MicroXRCEAgent başlatılıyor..."
-    MicroXRCEAgent udp4 -p 8888 >"$LOG_DIZIN/agent.log" 2>&1 &
+    if [ -f "$DDS_XML" ]; then
+        FASTRTPS_DEFAULT_PROFILES_FILE="$DDS_XML" MicroXRCEAgent udp4 -p 8888 >"$LOG_DIZIN/agent.log" 2>&1 &
+    else
+        MicroXRCEAgent udp4 -p 8888 >"$LOG_DIZIN/agent.log" 2>&1 &
+    fi
     PIDS+=($!)
     sleep 1
 

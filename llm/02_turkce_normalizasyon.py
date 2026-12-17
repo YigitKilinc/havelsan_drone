@@ -42,6 +42,9 @@ CARPANLAR: Dict[str, int] = {
 
 SAYI_KELIMELERI: Dict[str, int] = {**BIRLER, **ONLAR, **CARPANLAR}
 
+# "on" (10) ile aynı yazılan zamirler (command_parser/normalize.py ile aynı küme)
+ZAMIRLER = frozenset({'ona', 'ondan', 'onda', 'onu'})
+
 # yumuşama ve hal ekleri
 YUMUSAMA: Dict[str, str] = {'dörd': 'dört', 'dord': 'dört', 'buçuğ': 'buçuk', 'bucug': 'buçuk'}
 EKLER: Tuple[str, ...] = ('den', 'dan', 'ten', 'tan', 'ye', 'ya', 'de', 'da', 'te', 'ta', 'e', 'a')
@@ -96,7 +99,8 @@ EYLEM_ESANLAMLILARI: Dict[str, str] = {
     "havada bekle": "bekle",
     "asılı kal": "bekle",
     "asili kal": "bekle",
-    "sabit dur": "bekle",
+    # "sabit dur" bir durdurma emridir: "bekle"ye çevrilirse acil yol (acil_mi) atlanır
+    "sabit dur": "dur",
     "hover yap": "bekle",
     # eve dönüş
     "kalkış noktasına dön": "eve dön",
@@ -237,8 +241,8 @@ def _sayilari_cevir(tokenler: List[str]) -> List[str]:
             i += 1
             continue
 
-        # 'ona' zamirdir ("ona doğru git") -> 10'a çevrilmez!
-        if ekli and tok == 'ona':
+        # 'on' (10) ile aynı yazılan zamir halleri: "ona doğru git", "ondan sonra" -> sayı değil!
+        if ekli and tok in ZAMIRLER:
             cikti.append(tok)
             i += 1
             continue

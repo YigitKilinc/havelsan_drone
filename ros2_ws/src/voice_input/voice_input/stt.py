@@ -50,6 +50,14 @@ def aday_ayristir(tanim):
     return model, hesaplama, cihaz or 'auto'
 
 
+def durdurma_parcasi(metin):
+    """tekrarli metinden durdurma iceren ILK cumle ("Yüksel. Acil dur. Acil dur." -> "Acil dur.")"""
+    for parca in re.split(r'(?<=[.!?,])\s', metin):
+        if durdurma_mi(parca):
+            return parca
+    return 'Dur.'
+
+
 def segmentleri_suz(segmentler, sozluk=None, sessizlik_esigi=0.6):
     """whisper segmentleri -> (metin, atilanlar)"""
     metinler, atilan = [], []
@@ -58,8 +66,8 @@ def segmentleri_suz(segmentler, sozluk=None, sessizlik_esigi=0.6):
         if s.compression_ratio > TEKRAR_ORANI:
             atilan.append(f'tekrar: {metin[:40]}')
             if durdurma_mi(metin):  # "Dur. Dur. Dur. ..." -> bir kez "Dur."
-                metinler.append(re.split(r'(?<=[.!?,])\s', metin)[0])
-        elif s.no_speech_prob > sessizlik_esigi and s.avg_logprob < -1.0:
+                metinler.append(durdurma_parcasi(metin))
+        elif s.no_speech_prob > sessizlik_esigi and s.avg_logprob < -1.0 and not durdurma_mi(metin):
             atilan.append(metin)
         elif (s.no_speech_prob > KOPYA_SESSIZLIK_ESIGI and not durdurma_mi(metin)
               and sozlukten_kopya_mi(metin, sozluk)):
@@ -68,7 +76,7 @@ def segmentleri_suz(segmentler, sozluk=None, sessizlik_esigi=0.6):
         else:
             metinler.append(metin)
     metin = ' '.join(m for m in metinler if m)
-    if halusinasyon_mu(metin):
+    if halusinasyon_mu(metin) and not durdurma_mi(metin):  # "Dur, teşekkürler." silinmez
         atilan.append(metin)
         metin = ''
     return metin, atilan

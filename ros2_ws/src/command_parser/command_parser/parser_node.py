@@ -1,4 +1,5 @@
 """parser_node: /voice/text -> normalize -> acil -> hizli yol -> llm -> /drone/command"""
+import queue
 import threading
 
 from drone_interfaces.msg import CommandList, DroneCommand, Feedback, VoiceText
@@ -6,7 +7,7 @@ import rclpy
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
-from std_msgs.msg import Empty, String
+from std_msgs.msg import String
 
 from .fast_path import acil_mi
 from .komut_cozucu import KomutCozucu
@@ -52,15 +53,17 @@ class ParserNode(Node):
 
         # acil yol llm'i beklemesin, llm cagrilari kilitle sirayla
         self._kilit = threading.Lock()
-        # 'dur' / iptal geldikce artar: llm'i bekleyen ya da o an llm'de olan eski cumleler yayinlanmaz
-        self._nesil = 0
+        # llm'e giden cumleler tek isci thread'inde sirayla cozulur: callback thread'leri kilitte
+        # beklemez, boylece "DUR!" icin her zaman bos executor thread'i kalir
+        self._is_kuyrugu: queue.Queue = queue.Queue(maxsize=8)
+        # her acil komutta artar: ondan once kuyruga girmis / llm'de olan cumlelerin sonucu yayinlanmaz
+        self._iptal_nesli = 0
         self._nesil_kilit = threading.Lock()
+        self._isci = threading.Thread(target=self._isci_dongusu, name='parser_isci', daemon=True)
+        self._isci.start()
         grup = ReentrantCallbackGroup()
         self.create_subscription(String, '/voice/text', self._metin_cb, 10, callback_group=grup)
         self.create_subscription(VoiceText, '/voice/stt', self._ses_cb, 10, callback_group=grup)
-        # telsiz koprusu (ACIL DUR, telsiz koptu, zaman asimi) ve baska kaynaktan gelen 'dur'
-        self.create_subscription(Empty, '/voice/iptal', self._iptal_cb, 10, callback_group=grup)
-        self.create_subscription(CommandList, '/drone/command', self._komut_cb, 10, callback_group=grup)
 
         if llm is not None:
             self._isinma_timer = self.create_timer(
@@ -80,19 +83,6 @@ class ParserNode(Node):
         else:
             self.get_logger().warning(f'LLM ısınma başarısız: {sonuc.hata}')
 
-    def _iptal_et(self, sebep):
-        with self._nesil_kilit:
-            self._nesil += 1
-        self.get_logger().info(f'{sebep}: bekleyen cümleler iptal edildi')
-
-    def _iptal_cb(self, _msg):
-        self._iptal_et('iptal isteği (/voice/iptal)')
-
-    def _komut_cb(self, msg):
-        # kendi yayinladigimiz 'dur' da buraya gelir; nesli artirmak zararsizdir
-        if any(a.komut.lower().strip() == 'dur' for a in msg.adimlar):
-            self._iptal_et(f"dışarıdan 'dur' ({msg.kaynak or '?'})")
-
     def _metin_cb(self, msg):
         self._isle(msg.data)
 
@@ -103,21 +93,45 @@ class ParserNode(Node):
 
     def _isle(self, ham, ses=None):
         t_metin = self.get_clock().now()
-        # acil kelimeler kilidi (llm'i) beklemez
-        if acil_mi(normalize(ham)):
+        # acil kelimeler kilidi (llm'i) beklemez; bekleyen ve llm'deki tum cumleleri gecersiz kilar
+        if acil_mi(normalize(ham)) or acil_mi(ham):
+            with self._nesil_kilit:
+                self._iptal_nesli += 1
+            atilan = 0
+            while True:
+                try:
+                    self._is_kuyrugu.get_nowait()
+                    self._is_kuyrugu.task_done()
+                    atilan += 1
+                except queue.Empty:
+                    break
+            if atilan:
+                self.get_logger().warning(f'acil komut: bekleyen {atilan} cümle iptal edildi')
             cozum = self.cozucu.coz(ham)
-        else:
-            with self._nesil_kilit:
-                nesil = self._nesil
-            with self._kilit:
-                with self._nesil_kilit:
-                    iptal = nesil != self._nesil
-                cozum = None if iptal else self.cozucu.coz(ham)
-            with self._nesil_kilit:
-                iptal = nesil != self._nesil
-            if iptal:
-                self.get_logger().warning(f'"{ham}" arada dur/iptal geldiği için YAYINLANMADI')
-                return
+            self._yayinla(ham, ses, t_metin, cozum, None)
+            return
+        with self._nesil_kilit:
+            nesil = self._iptal_nesli
+        try:
+            self._is_kuyrugu.put_nowait((ham, ses, t_metin, nesil))
+        except queue.Full:
+            self.get_logger().warning(f'parser meşgul, cümle atlandı: "{ham}"')
+            self.feedback_pub.publish(Feedback(durum='reddedildi', mesaj=f'meşgulüm, tekrar söyleyin: "{ham}"'))
+
+    def _isci_dongusu(self):
+        while True:
+            ham, ses, t_metin, nesil = self._is_kuyrugu.get()
+            try:
+                with self._kilit:
+                    cozum = self.cozucu.coz(ham)
+                self._yayinla(ham, ses, t_metin, cozum, nesil)
+            except Exception as e:  # noqa: BLE001 - tek hata isciyi oldurmesin
+                self.get_logger().error(f'"{ham}" işlenemedi: {e!r}')
+            finally:
+                self._is_kuyrugu.task_done()
+
+    def _yayinla(self, ham, ses, t_metin, cozum, nesil):
+        """nesil None = acil yol (her zaman yayinlanir)"""
         t_hazir = self.get_clock().now()
 
         if not cozum.komut_var:
@@ -138,7 +152,11 @@ class ParserNode(Node):
         cikti.kuyruga_ekle = cozum.kuyruga_ekle
         cikti.metin = cozum.metin
         cikti.kaynak = cozum.kaynak
-        self.komut_pub.publish(cikti)
+        with self._nesil_kilit:  # kontrol ile yayin arasina acil komut giremesin
+            if nesil is not None and nesil != self._iptal_nesli:
+                self.get_logger().warning(f'"{ham}" acil komuttan önce söylenmişti; yayınlanmadı')
+                return
+            self.komut_pub.publish(cikti)
 
         llm = f', LLM {cozum.llm_ms:.0f} ms' if cozum.kaynak == 'llm' else ''
         self.get_logger().info(

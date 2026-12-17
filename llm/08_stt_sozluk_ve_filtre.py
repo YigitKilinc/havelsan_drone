@@ -125,6 +125,15 @@ def halusinasyon_mu(metin: str) -> tuple[bool, str]:
     return False, ""
 
 
+def durdurma_parcasi(metin: str) -> str:
+    """tekrarlı metinden durdurma içeren İLK cümleyi döner ("Yüksel. Acil dur. Acil dur." -> "Acil dur.");
+    ilk cümleyi körü körüne almak durdurmayı harekete çevirirdi"""
+    for parca in re.split(r"(?<=[.!?,])\s", metin):
+        if durdurma_mi(parca):
+            return parca
+    return "Dur."
+
+
 def segmentleri_suz(
     segmentler,
     sozluk: str | None = DRONE_SOZLUGU,
@@ -147,9 +156,10 @@ def segmentleri_suz(
         if s_compression > TEKRAR_ORANI:
             atilan.append(f"tekrar ({s_compression:.1f}): {metin[:40]}...")
             if durdurma_mi(metin):  # "Dur. Dur. Dur..." -> bir kez "Dur." koru
-                metinler.append(re.split(r"(?<=[.!?,])\s", metin)[0])
-        # kural 2: yüksek sessizlik olasılığı + düşük kelime güveni
-        elif s_no_speech > sessizlik_esigi and s_logprob < -1.0:
+                metinler.append(durdurma_parcasi(metin))
+        # kural 2: yüksek sessizlik olasılığı + düşük kelime güveni (durdurma asla atılmaz:
+        # rüzgârlı ortamda bağırılan "Dur!" düşük güvenle gelebilir)
+        elif s_no_speech > sessizlik_esigi and s_logprob < -1.0 and not durdurma_mi(metin):
             atilan.append(f"düşük_güven (ns={s_no_speech:.2f}, lp={s_logprob:.2f}): {metin}")
         # kural 3: gürültüden sözlük kopyalama (no_speech > 0.5 ve tüm kelimeler sözlükte)
         elif (
@@ -163,7 +173,7 @@ def segmentleri_suz(
 
     birlesik_metin = " ".join(m for m in metinler if m).strip()
     hal_mi, kalip = halusinasyon_mu(birlesik_metin)
-    if hal_mi:
+    if hal_mi and not durdurma_mi(birlesik_metin):  # "Dur, teşekkürler." silinmez
         atilan.append(f"halüsinasyon ('{kalip}'): {birlesik_metin}")
         birlesik_metin = ""
 

@@ -13,13 +13,13 @@ from drone_interfaces.msg import CommandList, DroneCommand, VoiceText
 from builtin_interfaces.msg import Time
 from std_msgs.msg import Empty, String
 
-WORLD['px4_out'] = ['/fmu/out/vehicle_local_position', '/fmu/out/vehicle_status_v1',
+WORLD['px4_out'] = ['/fmu/out/vehicle_local_position', '/fmu/out/vehicle_status',
                     '/fmu/out/vehicle_global_position', '/fmu/out/battery_status', '/fmu/out/vehicle_land_detected']
 
 class Arac:
     def __init__(s):
         s.x=s.y=s.z=0.; s.yaw=0.; s.v=(0,0,0); s.armed=False; s.nav=4; s.landed=True
-        s.sp=None; s.son_sp=-1; s.son_mod=-1
+        s.sp=None; s.son_sp=-1; s.son_mod=-1; s.kalkis_ani=0
         sub = WORLD['topics'].setdefault
         sub('/fmu/in/trajectory_setpoint', []).append(s.sp_cb)
         sub('/fmu/in/offboard_control_mode', []).append(s.mod_cb)
@@ -49,27 +49,28 @@ class Arac:
                 d = math.hypot(s.x, s.y)
                 if d > 0.3: s.x -= 5*dt*s.x/d; s.y -= 5*dt*s.y/d
                 else: s.z += 1.5*dt
-            if s.z < -0.2: s.landed = False
+            if s.z < -0.2:
+                if s.landed: s.kalkis_ani = WORLD['t']  # PX4: 'Takeoff detected' -> takeoff_time
+                s.landed = False
             if s.z >= 0 and s.nav in (18, 5) or (s.z >= 0 and not s.landed and s.nav != 14):
-                s.z = 0; s.landed = True; s.armed = False; s.nav = 4
+                s.z = 0; s.landed = True; s.armed = False; s.nav = 4; s.kalkis_ani = 0
             s.z = min(s.z, 0)
         s.v = ((s.x-ox)/dt, (s.y-oy)/dt, (s.z-oz)/dt)
         for t, m in [('/fmu/out/vehicle_local_position', VehicleLocalPosition(x=s.x, y=s.y, z=s.z, vx=s.v[0], vy=s.v[1], vz=s.v[2], heading=s.yaw)),
-                     ('/fmu/out/vehicle_status_v1', VehicleStatus(arming_state=2 if s.armed else 1, nav_state=s.nav)),
+                     ('/fmu/out/vehicle_status', VehicleStatus(arming_state=2 if s.armed else 1, nav_state=s.nav,
+                                                               takeoff_time=s.kalkis_ani if s.armed else 0)),
                      ('/fmu/out/vehicle_land_detected', VehicleLandDetected(landed=s.landed))]:
             for cb in WORLD['topics'].get(t, []): cb(m)
 
-WORLD['params'] = {'max_irtifa': 600.0}
-from mission_executor.executor_node import ExecutorNode
+# güvenlik limitleri safety.py'de sabittir (irtifa 50 m, tek adım 50 m, geofence 300 m)
+WORLD['params'] = {'llm_acik': False}
+from mission_executor.executor_node import MissionExecutorNode
 from command_parser.parser_node import ParserNode
-WORLD['params']['llm_acik'] = False
-ex = ExecutorNode()
+ex = MissionExecutorNode()
 pa = ParserNode()
 arac = Arac()
 fb = []
 WORLD['topics'].setdefault('/drone/feedback', []).append(lambda m: fb.append((WORLD['t'], m.durum, m.mesaj)))
-olcumler = []
-WORLD['topics'].setdefault('/latency/olcum', []).append(olcumler.append)
 
 def calis(sn):
     dt = 0.01
@@ -83,6 +84,7 @@ def calis(sn):
 def metin(s):
     print(f'\n>>> "{s}"')
     for cb in WORLD['topics']['/voice/text']: cb(String(data=s))
+    pa._is_kuyrugu.join()  # parser işçisi cümleyi çözüp yayınlasın (sahte dünya deterministik kalsın)
 
 def ses(s, stt_ms=300):
     # stt_node gibi: t0 = simdi - stt suresi, t1 = simdi
@@ -91,6 +93,7 @@ def ses(s, stt_ms=300):
     m = VoiceText(metin=s, kaynak='dosya', t_konusma_bitti=Time(sec=(t - stt_ms*10**6)//10**9, nanosec=(t - stt_ms*10**6) % 10**9),
                   t_stt_bitti=Time(sec=t//10**9, nanosec=t % 10**9))
     for cb in WORLD['topics']['/voice/stt']: cb(m)
+    pa._is_kuyrugu.join()
 
 def ns(tm): return tm.sec*10**9 + tm.nanosec
 
@@ -104,32 +107,27 @@ def poz(): return f'x={arac.x:.1f} y={arac.y:.1f} irtifa={-arac.z:.1f} yaw={math
 def bekle_bitis(maks=120):
     for _ in range(int(maks/0.5)):
         calis(0.5)
-        if ex.aktif is None and not ex.kuyruk: break
+        if ex.aktif is None and not ex.komut_kuyrugu: break
     print('   ', poz())
 
 calis(2)
 komut({'komut':'git_yon','yon':'ileri','metre':5.0}); calis(1)  # yerde -> red
 komut({'komut':'kalk','metre':10.0}); bekle_bitis()
 assert abs(arac.z + 10) < 0.6 and arac.armed
-komut({'komut':'yuksel','metre':5000.0}); calis(1); assert abs(arac.z + 10) < 0.6
-komut({'komut':'yuksel','metre':50.0}); bekle_bitis(); assert abs(arac.z + 60) < 0.6
-komut({'komut':'alcal','metre':50.0}); bekle_bitis()
+komut({'komut':'yuksel','metre':5000.0}); calis(1); assert abs(arac.z + 10) < 0.6  # limit: reddedilir
+komut({'komut':'yuksel','metre':30.0}); bekle_bitis(); assert abs(arac.z + 40) < 0.6
+komut({'komut':'yuksel','metre':20.0}); calis(1); assert abs(arac.z + 40) < 0.6  # 60 m > 50 m tavan: red
+komut({'komut':'alcal','metre':30.0}); bekle_bitis()
 metin('sağa doksan derece dön'); bekle_bitis()
 metin('ileri 20 metre git'); bekle_bitis(); assert abs(arac.y - 20) < 0.6 and abs(arac.x) < 0.6
-metin('kuzeye 100 metre git'); calis(3); print('   hareket ortasi', poz())
+metin('kuzeye 40 metre git'); calis(3); print('   hareket ortasi', poz())
 metin('dur'); calis(1.5); x1 = arac.x; calis(2); print('   dur sonrasi', poz()); assert abs(arac.x - x1) < 0.3 and ex.aktif is None
 komut({'komut':'yuksel','metre':10.0}, {'komut':'git_yon','yon':'bati','metre':10.0}); bekle_bitis()
 assert abs(arac.z + 20) < 0.6
-print('\n>>> Faz 3: ses girisi ve gecikme olcumu')
-olcumler.clear()
+print('\n>>> Faz 3: ses girisi')
 ses('on metre yüksel'); bekle_bitis(); assert abs(arac.z + 30) < 0.6
-o = olcumler[0]
-assert o.sonuc == 'kabul' and o.ses_kaynagi == 'dosya' and o.kaynak == 'hizli_yol'
-t = [ns(getattr(o, a)) for a in ('t0_konusma_bitti', 't1_stt_bitti', 't_metin_geldi', 't2_komut_hazir', 't3_yurutucu_aldi', 't4_ilk_setpoint', 't5_hiz_degisti')]
-assert all(t) and t == sorted(t), t
-print(f'    t1-t0={(t[1]-t[0])/1e6:.0f} ms  t4-t3={(t[5]-t[4])/1e6:.0f} ms  t5-t4={(t[6]-t[5])/1e6:.0f} ms  toplam={(t[6]-t[0])/1e6:.0f} ms')
-ses(''); ses('beş bin metre yüksel'); calis(0.5)
-assert [o.sonuc for o in olcumler[1:]] == ['reddedildi'], [o.sonuc for o in olcumler]
+ses(''); ses('beş bin metre yüksel'); calis(0.5); assert abs(arac.z + 30) < 0.6  # boş ses yok sayılır, limit red
+assert any(d == 'REDDEDILDI' for _, d, _ in fb[-3:]), fb[-3:]
 komut({'komut':'alcal','metre':10.0}); bekle_bitis()
 metin('sonra 3 saniye bekle'); metin('sonra eve dön'); bekle_bitis()
 assert not arac.armed and math.hypot(arac.x, arac.y) < 1

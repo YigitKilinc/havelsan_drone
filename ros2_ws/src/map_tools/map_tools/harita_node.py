@@ -96,9 +96,9 @@ class HaritaNode(Node):
             f"harita_node hazır: sağlayıcı='{self.cozucu.saglayici.ad}', {giris} -> {cikis}")
 
     # yardımcılar
-    def _feedback(self, durum: str, mesaj: str):
+    def _feedback(self, durum: str, mesaj: str, istek_id: str = ''):
         fb = Feedback()
-        fb.durum, fb.mesaj = durum, mesaj
+        fb.durum, fb.mesaj, fb.istek_id = durum, mesaj, istek_id
         self.pub_feedback.publish(fb)
 
     def _konum_cb(self, msg: VehicleLocalPosition):
@@ -121,6 +121,7 @@ class HaritaNode(Node):
         yeni.t_metin_geldi, yeni.t_komut_hazir = eski.t_metin_geldi, eski.t_komut_hazir
         yeni.kuyruga_ekle, yeni.metin = eski.kuyruga_ekle, eski.metin
         yeni.kaynak, yeni.ses_kaynagi = eski.kaynak, eski.ses_kaynagi
+        yeni.istek_id = eski.istek_id  # cevap doğru telefon isteğine bağlansın
         yeni.adimlar = [adim_to_msg(a) for a in adimlar]
         return yeni
 
@@ -135,6 +136,9 @@ class HaritaNode(Node):
                         self._is_kuyrugu.get_nowait()
                     except queue.Empty:
                         break
+                    # işçiye hiç ulaşmayan iş: sayacı burada düşür (yoksa _bekleyen kalıcı > 0 kalır,
+                    # gecikmesiz geçiş kapanır ve her 'dur'da sahte iptal mesajı basılır)
+                    self._bekleyen = max(0, self._bekleyen - 1)
             self.pub_cikis.publish(msg)  # önce dur, sonra açıklama
             if iptal:
                 self._feedback("REDDEDILDI", f"dur geldi: bekleyen {iptal} harita komutu iptal edildi")
@@ -155,7 +159,7 @@ class HaritaNode(Node):
                 self.isle(nesil, msg, adimlar)
             except Exception as e:  # noqa: BLE001 - düğüm asla ölmemeli
                 self.get_logger().error(f"harita komutu işlenemedi: {e}")
-                self._feedback("HATA", f"harita komutu işlenemedi: {e}")
+                self._feedback("HATA", f"harita komutu işlenemedi: {e}", msg.istek_id)
             finally:
                 with self._kilit:
                     self._bekleyen = max(0, self._bekleyen - 1)
@@ -170,17 +174,17 @@ class HaritaNode(Node):
                     if nesil != self._nesil:
                         return
                 self.get_logger().warning(f"❌ '{msg.metin}': {cozum.hata}")
-                self._feedback("REDDEDILDI", cozum.hata)
+                self._feedback("REDDEDILDI", cozum.hata, msg.istek_id)
                 return
             sonuc_adimlari, mesajlar = cozum.adimlar, cozum.mesajlar
 
         with self._kilit:
             if nesil != self._nesil:
-                self._feedback("REDDEDILDI", f"'{msg.metin}' dur geldiği için iptal edildi")
+                self._feedback("REDDEDILDI", f"'{msg.metin}' dur geldiği için iptal edildi", msg.istek_id)
                 return
             for m in mesajlar:
                 self.get_logger().info(f"📍 {m}")
-                self._feedback("BILGI", m)
+                self._feedback("BILGI", m, msg.istek_id)
             self.pub_cikis.publish(self.yeni_liste(msg, sonuc_adimlari))
 
 
