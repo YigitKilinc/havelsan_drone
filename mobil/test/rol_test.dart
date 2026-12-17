@@ -203,9 +203,9 @@ void main() {
     test('erişim reddedildi: komut kapalı, neden hatayı içerir', () {
       final s = RolServisi();
       final k = _kur(s);
-      s.erisim = 'token yanlış';
+      s.erisim = 'bu adres yasaklandı';
       expect(k.komutVerebilir, isFalse);
-      expect(k.komutKapaliNedeni, 'Erişim reddedildi: token yanlış');
+      expect(k.komutKapaliNedeni, 'Erişim reddedildi: bu adres yasaklandı');
     });
 
     test('servis oturum bilgisi vermiyorsa (HTTP) kısıtlama yok', () {
