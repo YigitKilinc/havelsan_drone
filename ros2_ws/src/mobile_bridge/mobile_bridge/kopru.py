@@ -25,8 +25,8 @@ SttFonksiyonu = Callable[[bytes], Tuple[str, float]]  # pcm16 -> (metin, süre_m
 
 
 class RosArayuzu(Protocol):
-    def metin_yayinla(self, metin: str) -> None: ...
-    def ses_metni_yayinla(self, metin: str, konusma_s: float) -> None: ...
+    def metin_yayinla(self, metin: str, istek_id: int = 0) -> None: ...
+    def ses_metni_yayinla(self, metin: str, konusma_s: float, istek_id: int = 0) -> None: ...
     def acil_dur_yayinla(self) -> None: ...
     def iptal_yayinla(self) -> None: ...  # parser: bekleyen (llm'deki) cümleleri yayınlama
 
@@ -79,8 +79,9 @@ class Oturum:
 
 @dataclass(eq=False)
 class Tur:
-    id: int
+    id: int  # telefonun verdiği kimlik (yalnız o telefon içinde tekil)
     oturum: Oturum
+    ros_id: int = 0  # köprünün verdiği, tüm telefonlarda tekil kimlik: ROS mesajlarındaki istek_id
     asama: str = 'komut'  # 'komut' (parser bekleniyor) | 'yurutme'
     zaman_asimi: Optional[asyncio.TimerHandle] = None
     bitis: Optional[asyncio.TimerHandle] = None
@@ -118,6 +119,7 @@ class Kopru:
         self.oturumlar: List[Oturum] = []
         self.operator: Optional[Oturum] = None
         self.aktif: Optional[Tur] = None
+        self._ros_sayac = 0  # istek_id üreteci (uint32; 0 = "kimliksiz" olduğundan hiç verilmez)
         self._acil_bekleyen: List[Tuple[Oturum, asyncio.TimerHandle]] = []
         self._sayac = itertools.count(1)
         self._gorevler = set()
@@ -451,8 +453,8 @@ class Kopru:
             self._yolla(oturum, 'anlasilmadi', id=kimlik, sebep='boş metin')
             return
         self.log('info', f'📱 metin #{kimlik}: "{metin}"')
-        self.ros.metin_yayinla(metin)
-        self._tur_baslat(oturum, kimlik)
+        tur = self._tur_baslat(oturum, kimlik)
+        self.ros.metin_yayinla(metin, istek_id=tur.ros_id)
 
     def _iptal(self, oturum: Oturum, kimlik: int, m):
         """telefon henüz anlaşılmamış komuttan vazgeçti (■ ya da zaman aşımı)"""
@@ -522,8 +524,8 @@ class Kopru:
         await oturum.ws.metin_gonder(json_yaz('duyuldu', id=kimlik, metin=metin, kaynak='yer_stt',
                                               stt_ms=int(sure_ms), kesildi=kayit.tasti))
         if not kayit.yalnizca_stt and oturum is self.operator:
-            self.ros.ses_metni_yayinla(metin, konusma_s)
-            self._tur_baslat(oturum, kimlik)
+            tur = self._tur_baslat(oturum, kimlik)
+            self.ros.ses_metni_yayinla(metin, konusma_s, istek_id=tur.ros_id)
 
     def _acil_dur(self, oturum: Oturum):
         self.log('warn', f'🛑 ACİL DUR (#{oturum.no} {oturum.rol})')
@@ -541,14 +543,16 @@ class Kopru:
                 return
 
     # turlar
-    def _tur_baslat(self, oturum: Oturum, kimlik: int):
+    def _tur_baslat(self, oturum: Oturum, kimlik: int) -> Tur:
         if self.aktif is not None:
             self._tur_kapat(self.aktif)
         oturum.komut_verdi = True
-        tur = Tur(kimlik, oturum)
+        self._ros_sayac = self._ros_sayac % 0xFFFFFFFF + 1
+        tur = Tur(kimlik, oturum, ros_id=self._ros_sayac)
         tur.zaman_asimi = asyncio.get_running_loop().call_later(
             self.komut_bekleme_s, self._komut_zaman_asimi, tur)
         self.aktif = tur
+        return tur
 
     def _tur_kapat(self, tur: Tur):
         for h in (tur.zaman_asimi, tur.bitis):
@@ -571,41 +575,64 @@ class Kopru:
                         sebep='yer istasyonu cevap vermedi (parser çalışıyor mu?)')
 
     # ros'tan gelenler
-    def ros_komut(self, adimlar: List[Dict[str, Any]], metin: str, kaynak: str, kuyruga_ekle: bool):
-        """parser'ın /drone/command'a yayınladığı liste"""
+    def ros_komut(self, adimlar: List[Dict[str, Any]], metin: str, kaynak: str, kuyruga_ekle: bool,
+                  istek_id: Optional[int] = None):
+        """parser'ın /drone/command'a yayınladığı liste.
+        istek_id: köprünün yayınladığı isteğin kimliği; 0 = kimliksiz kaynak (terminal vb.);
+        None = bilinmiyor, aktif tura bağlanır (eski davranış)"""
         if metin == ACIL_METIN:
             return
         alanlar = dict(adimlar=adimlar, aciklama=adimlar_aciklamasi(adimlar), kaynak=kaynak,
                        metin=metin, kuyruga_ekle=kuyruga_ekle)
         tur = self.aktif
-        if tur is not None and tur.asama == 'komut':
+        if istek_id:
+            if tur is not None and tur.ros_id == istek_id and tur.asama == 'komut':
+                tur.zaman_asimi.cancel()
+                tur.asama = 'yurutme'
+                self._yolla(tur.oturum, 'komut', id=tur.id, **alanlar)
+            else:  # iptal edilmiş / zaman aşımına uğramış / yerine yenisi gelmiş istek
+                self.log('info', f'eski istek #{istek_id} için gelen komut telefona iletilmedi: "{metin}"')
+            return
+        if istek_id is None and tur is not None and tur.asama == 'komut':
             tur.zaman_asimi.cancel()
             tur.asama = 'yurutme'
             self._yolla(tur.oturum, 'komut', id=tur.id, **alanlar)
         else:
             self._herkese('komut', **alanlar)  # başka kaynaktan (terminal vb.)
 
-    def ros_geri_bildirim(self, durum: str, mesaj: str):
-        """/drone/feedback (executor, parser, harita_node)"""
+    def ros_geri_bildirim(self, durum: str, mesaj: str, istek_id: Optional[int] = None):
+        """/drone/feedback (executor, parser, harita_node).
+        istek_id: geri bildirimin ait olduğu istek; 0 = isteğe bağlı değil (tüm telefonlara bilgi);
+        None = bilinmiyor, aktif tura bağlanır (eski davranış)"""
         if mesaj.startswith('Komut işlendi'):  # parser'ın "yayınladım" bilgisi: 'komut' zaten gitti
             return
-        tur = self.aktif
+        aktif = self.aktif
+        if istek_id is None:
+            tur = aktif
+        elif istek_id and aktif is not None and aktif.ros_id == istek_id:
+            tur = aktif
+        else:
+            tur = None
+        eski_istek = bool(istek_id) and tur is None  # artık takip edilmeyen bir isteğe ait
 
         if durum == 'ACIL_DURDURULDU':
             for o, zaman in self._acil_bekleyen:
                 zaman.cancel()
                 self._yolla(o, 'geri_bildirim', acil=True, durum='acil_dur', mesaj=mesaj)
             self._acil_bekleyen.clear()
-            if tur is not None:
-                self._tur_bitir(tur, 'tamamlandi', mesaj)
+            if aktif is not None:  # acil dur her şeyi bitirir (kimliği 0: köprü ya da terminal yayınladı)
+                self._tur_bitir(aktif, 'tamamlandi', mesaj)
             return
 
         if durum in RED_DURUMLARI:
-            for o, zaman in self._acil_bekleyen:  # executor 'dur'u reddettiyse
-                zaman.cancel()
-                self._yolla(o, 'geri_bildirim', acil=True, durum='hata', mesaj=mesaj)
-            self._acil_bekleyen.clear()
-            if tur is None:
+            if not istek_id:  # kimlikli red başka bir isteğin: 'dur'un reddi kimliksizdir
+                for o, zaman in self._acil_bekleyen:  # executor 'dur'u reddettiyse
+                    zaman.cancel()
+                    self._yolla(o, 'geri_bildirim', acil=True, durum='hata', mesaj=mesaj)
+                self._acil_bekleyen.clear()
+            if eski_istek:
+                self.log('info', f'eski istek #{istek_id} için gelen {durum} yok sayıldı: {mesaj}')
+            elif tur is None:
                 self._herkese('geri_bildirim', durum=RED_DURUMLARI[durum], mesaj=mesaj)
             elif tur.asama == 'komut':  # parser anlayamadı / meşgul
                 self._tur_kapat(tur)
@@ -615,6 +642,8 @@ class Kopru:
             return
 
         yeni = 'bilgi' if durum not in YURUTME_DURUMLARI | DURGUN_DURUMLAR else 'yurutuyor'
+        if eski_istek:  # yerine yenisi gelmiş / iptal edilmiş isteğin geç gelen bilgisi: yeni turu bozmasın
+            return
         if tur is None or tur.asama != 'yurutme':
             self._herkese('geri_bildirim', durum=yeni, mesaj=mesaj)
             return

@@ -23,15 +23,18 @@ from mobile_bridge.ws import kabul_anahtari, sunucu_baslat  # noqa: E402
 class SahteRos:
     def __init__(self):
         self.metinler, self.sesler, self.acil, self.iptal = [], [], 0, 0
+        self.metin_idleri, self.ses_idleri = [], []  # ros'a verilen istek_id'ler
 
     def iptal_yayinla(self):
         self.iptal += 1
 
-    def metin_yayinla(self, metin):
+    def metin_yayinla(self, metin, istek_id=0):
         self.metinler.append(metin)
+        self.metin_idleri.append(istek_id)
 
-    def ses_metni_yayinla(self, metin, konusma_s):
+    def ses_metni_yayinla(self, metin, konusma_s, istek_id=0):
         self.sesler.append((metin, konusma_s))
+        self.ses_idleri.append(istek_id)
 
     def acil_dur_yayinla(self):
         self.acil += 1
@@ -402,6 +405,7 @@ def test_ses_telsiz_modu_parsera_gider_ve_kayip_parca_sayilir():
         assert (await t.al())['tip'] == 'duyuldu'
         await bir_an()
         assert ros.sesler == [('kuzeye 50 metre git', pytest.approx(0.4))]
+        assert ros.ses_idleri == [kopru.aktif.ros_id] and ros.ses_idleri[0] != 0  # ses isteği de kimlik taşır
         assert kopru.aktif.id == 12
     calistir(s, stt=sahte_stt)
 
@@ -827,3 +831,113 @@ def test_hos_geldin_kullanici_adi_ve_token_yetkisini_tasir():
         assert (m['yetki'], m['rol'], m['kullanici']) == ('izleyici', 'izleyici', 'Ali Veli')
         t.kapat()
     calistir(s, admin_token='A', ortak_token_modu='izleyici')
+
+
+# istek_id: ros mesajları köprünün verdiği kimliği taşır, yanıtlar aktif tura değil kimliğe bağlanır
+def test_her_istege_tekil_ros_kimligi_verilir():
+    async def s(port, kopru, ros):
+        t = await Telefon().baglan(port)
+        await t.merhaba()
+        t.yolla('metin', id=1, metin='kalk')
+        await bir_an()
+        t.yolla('metin', id=1, metin='in')  # telefon kimliği tekrar edebilir (yeniden başlatma vb.)
+        await bir_an()
+        assert len(ros.metin_idleri) == 2 and ros.metin_idleri[0] != ros.metin_idleri[1]
+        assert 0 not in ros.metin_idleri  # 0 = kimliksiz
+        assert kopru.aktif.ros_id == ros.metin_idleri[1]
+    calistir(s)
+
+
+def test_kimlikli_komut_ve_geri_bildirim_ilgili_tura_gider():
+    async def s(port, kopru, ros):
+        t = await Telefon().baglan(port)
+        await t.merhaba()
+        t.yolla('metin', id=7, metin='kuzeye 50 metre git')
+        await bir_an()
+        rid = ros.metin_idleri[0]
+        kopru.ros_komut([{'komut': 'git_yon'}], 'm', 'hizli_yol', False, rid)
+        assert (await t.bekle('komut'))['id'] == 7
+        kopru.ros_geri_bildirim('YURUTULUYOR', 'gidiyor', rid)
+        assert (await t.bekle('geri_bildirim'))['id'] == 7
+    calistir(s)
+
+
+def test_eski_komutun_reddi_yeni_turu_kapatmaz():
+    """id=1 yürütülürken id=2 gelir; eski komuttan gelen red id=2'nin sonucu sayılmamalı"""
+    async def s(port, kopru, ros):
+        t = await Telefon().baglan(port)
+        await t.merhaba()
+        t.yolla('metin', id=1, metin='kuzeye 50 metre git')
+        await bir_an()
+        eski = ros.metin_idleri[0]
+        kopru.ros_komut([{'komut': 'git_yon'}], 'm', 'hizli_yol', False, eski)
+        await t.bekle('komut')
+        t.yolla('metin', id=2, metin='yüksel 5 metre')  # id=1 hâlâ yürütülüyor
+        await bir_an()
+        yeni = ros.metin_idleri[1]
+        kopru.ros_geri_bildirim('REDDEDILDI', 'id=1 için eski red', eski)
+        await bir_an()
+        assert kopru.aktif is not None and kopru.aktif.id == 2
+        kopru.ros_komut([{'komut': 'yuksel', 'metre': 5.0}], 'm', 'hizli_yol', False, yeni)
+        assert (await t.bekle('komut'))['id'] == 2
+    calistir(s)
+
+
+def test_eski_komutun_havada_bilgisi_yeni_turu_erken_bitirmez():
+    async def s(port, kopru, ros):
+        t = await Telefon().baglan(port)
+        await t.merhaba()
+        t.yolla('metin', id=1, metin='kuzeye 50 metre git')
+        await bir_an()
+        eski = ros.metin_idleri[0]
+        kopru.ros_komut([{'komut': 'git_yon'}], 'm', 'hizli_yol', False, eski)
+        await t.bekle('komut')
+        t.yolla('metin', id=2, metin='yüksel 5 metre')
+        await bir_an()
+        kopru.ros_komut([{'komut': 'yuksel', 'metre': 5.0}], 'm', 'hizli_yol', False, ros.metin_idleri[1])
+        await t.bekle('komut')
+        kopru.ros_geri_bildirim('HAVADA', "id=1 'git_yon' adımı tamamlandı.", eski)  # eski komuttan
+        await asyncio.sleep(0.3)  # bitis_sessizlik_s=0.1
+        assert kopru.aktif is not None and kopru.aktif.id == 2
+    calistir(s)
+
+
+def test_zaman_asimindan_sonra_gelen_komut_telefona_gitmez():
+    async def s(port, kopru, ros):
+        t = await Telefon().baglan(port)
+        await t.merhaba()
+        t.yolla('metin', id=4, metin='kalk')
+        assert (await t.bekle('anlasilmadi', zaman=3))['id'] == 4
+        kopru.ros_komut([{'komut': 'kalk', 'metre': 3.0}], 'kalk', 'llm', False, ros.metin_idleri[0])  # geç kaldı
+        with pytest.raises(asyncio.TimeoutError):
+            await t.bekle('komut', zaman=0.5)
+    calistir(s)
+
+
+def test_kimliksiz_kaynagin_komutu_herkese_gider_aktif_tura_baglanmaz():
+    """terminalden verilen komut (istek_id=0) telefonun parser bekleyen turuna sahiplenilmez"""
+    async def s(port, kopru, ros):
+        t = await Telefon().baglan(port)
+        await t.merhaba()
+        t.yolla('metin', id=1, metin='kalk')
+        await bir_an()
+        kopru.ros_komut([{'komut': 'in'}], 'in', 'terminal', False, 0)
+        k = await t.bekle('komut')
+        assert 'id' not in k
+        assert kopru.aktif.asama == 'komut'  # telefonun turu hâlâ kendi cevabını bekliyor
+    calistir(s)
+
+
+def test_dur_reddi_kimliksizdir_baska_isteginki_acil_dur_bekleyeni_bozmaz():
+    async def s(port, kopru, ros):
+        t = await Telefon().baglan(port)
+        await t.merhaba()
+        t.yolla('metin', id=1, metin='kalk')
+        await bir_an()
+        t.yolla('acil_dur')
+        await bir_an()
+        kopru.ros_geri_bildirim('REDDEDILDI', 'başka isteğin reddi', ros.metin_idleri[0])
+        assert len(kopru._acil_bekleyen) == 1  # acil dur onayı hâlâ bekleniyor
+        kopru.ros_geri_bildirim('ACIL_DURDURULDU', 'sabitlendi', 0)
+        assert (await t.bekle('geri_bildirim'))['durum'] == 'acil_dur'
+    calistir(s)

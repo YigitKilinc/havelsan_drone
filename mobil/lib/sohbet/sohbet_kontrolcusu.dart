@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -62,6 +63,7 @@ class SohbetKontrolcusu extends ChangeNotifier {
   String _onEk = '';
   String? uyari;
   bool _sesliGirildi = false;
+  String? _sonGonderilen; // en son gönderilen komut metni: kutuda artık kalmasın
 
   StreamSubscription<SohbetOlayi>? _abonelik;
   SohbetMesaji? _akan;
@@ -88,6 +90,9 @@ class SohbetKontrolcusu extends ChangeNotifier {
 
   /// Komut kapalıysa kullanıcıya söylenecek neden.
   String? get komutKapaliNedeni => erisimHatasi != null ? 'Erişim reddedildi: $erisimHatasi' : oturum?.komutKapaliNedeni;
+
+  /// Bağlanıldı / bağlanılamadı bildirimleri; desteklemeyen servislerde null.
+  ValueListenable<BaglantiOlayi?>? get baglantiOlayi => servis is BaglantiOlayiVeren ? (servis as BaglantiOlayiVeren).baglantiOlayi : null;
 
   /// Giriş yapınca/adres değişince bağlantıyı kurar; rol rozeti hemen görünür.
   Future<void> oturumuAc() async => await _oturumKaynagi?.oturumuAc();
@@ -167,6 +172,7 @@ class SohbetKontrolcusu extends ChangeNotifier {
         notifyListeners();
         return;
       }
+      _bayatMetniTemizle();
       final onceki = metin.text.trimRight();
       _onEk = onceki.isEmpty ? '' : '$onceki ';
       dinliyor = true;
@@ -175,6 +181,7 @@ class SohbetKontrolcusu extends ChangeNotifier {
         dil: dil,
         cevrimdisi: !internetVar,
         kismi: (m) {
+          if (!dinliyor) return; // gönderildikten/durdurulduktan sonra gelen geç sonuç kutuyu doldurmasın
           metin.text = '$_onEk$m';
           metin.selection = TextSelection.collapsed(offset: metin.text.length);
           notifyListeners();
@@ -187,6 +194,13 @@ class SohbetKontrolcusu extends ChangeNotifier {
     }
   }
 
+  /// Daha önce gönderilmiş (işlenmiş) komut kutuda kaldıysa mikrofonu açarken boşalt.
+  void _bayatMetniTemizle() {
+    final g = _sonGonderilen;
+    if (g != null && metin.text.trim() == g) metin.clear();
+    _sonGonderilen = null;
+  }
+
   Future<void> _sunucuDinlemeBaslat() async {
     final m = mikrofon!;
     try {
@@ -195,6 +209,7 @@ class SohbetKontrolcusu extends ChangeNotifier {
         notifyListeners();
         return;
       }
+      _bayatMetniTemizle();
       final onceki = metin.text.trimRight();
       _onEk = onceki.isEmpty ? '' : '$onceki ';
       _kayit.clear();
@@ -266,6 +281,8 @@ class SohbetKontrolcusu extends ChangeNotifier {
     unawaited(geriBildirim?.sustur());
     final kaynak = _sesliGirildi ? 'ses' : 'klavye';
     _sesliGirildi = false;
+    _sonGonderilen = temiz;
+    _onEk = '';
     metin.clear();
     uyari = null;
 

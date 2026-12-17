@@ -171,10 +171,16 @@ async def _el_sikis(okuyucu, yazici, yol: str) -> Optional[str]:
     return istenen
 
 
+def _uzak(yazici) -> str:
+    adres = yazici.get_extra_info('peername')
+    return f'{adres[0]}:{adres[1]}' if adres else '?'
+
+
 async def sunucu_baslat(isleyici: Callable[[WSBaglanti], Awaitable[None]], host: str, port: int,
                         yol: str = '/telsiz', en_buyuk_mesaj: int = 1 << 20,
                         ssl_baglami: Optional[ssl.SSLContext] = None,
-                        en_cok_baglanti: int = 0) -> asyncio.AbstractServer:
+                        en_cok_baglanti: int = 0,
+                        olay: Optional[Callable[[str, str], None]] = None) -> asyncio.AbstractServer:
     """her yeni WebSocket bağlantısı için 'isleyici(baglanti)' çağrılır
 
     ssl_baglami verilirse sunucu wss:// (TLS) konuşur; en_cok_baglanti > 0 ise fazlası 503 alır.
@@ -184,6 +190,11 @@ async def sunucu_baslat(isleyici: Callable[[WSBaglanti], Awaitable[None]], host:
     async def _istemci(okuyucu, yazici):
         nonlocal acik
         acik += 1
+        if olay is not None:
+            try:
+                olay('info', f'🔌 {_uzak(yazici)}: bağlantı geldi (TCP{"+TLS" if ssl_baglami else ""} tamam)')
+            except Exception:  # noqa: BLE001
+                pass
         try:
             if en_cok_baglanti and acik > en_cok_baglanti:
                 yazici.write(b'HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\n'

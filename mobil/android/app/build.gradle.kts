@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.atobasgan.telsiz"
+        applicationId = "com.dronetelsizi.v2"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

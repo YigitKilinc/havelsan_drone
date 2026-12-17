@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io' show HandshakeException, HttpClient, Platform, SecurityContext, TlsException, X509Certificate;
+import 'dart:io' show HandshakeException, SocketException, HttpClient, Platform, SecurityContext, TlsException, X509Certificate;
 
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/foundation.dart';
@@ -109,6 +109,13 @@ class TelsizIstemcisi implements TelsizBaglantisi {
         _istenen = false;
       } else if (e is HandshakeException || e is TlsException || _tlsHatasiMi(e)) {
         sonHata = 'TLS el sıkışması başarısız: $e';
+      } else if (e is TimeoutException) {
+        sonHata = 'Yer istasyonuna ulaşılamadı (5 sn zaman aşımı): ${adres.uri.host}:${adres.uri.port}. '
+            'Telefon ve bilgisayar aynı Wi-Fi ağında mı? Ağ cihazlar arası erişimi engelliyor '
+            '(hotspot/misafir ağı) ya da bilgisayarın güvenlik duvarı ${adres.uri.port} portunu kapatıyor olabilir.';
+      } else if (e is SocketException) {
+        sonHata = 'Yer istasyonuna bağlanılamadı (${adres.uri.host}:${adres.uri.port}): '
+            '${e.osError?.message ?? e.message}. Köprü çalışıyor mu, adres güncel mi?';
       } else {
         sonHata = 'bağlanılamadı: $e';
       }

@@ -11,7 +11,7 @@ import 'oturum_bilgisi.dart';
 import 'sohbet_modelleri.dart';
 import 'sohbet_servisi.dart';
 
-class TelsizSohbetServisi implements SohbetServisi, AcilDurdurabilir, OturumBilgisiVeren {
+class TelsizSohbetServisi implements SohbetServisi, AcilDurdurabilir, OturumBilgisiVeren, BaglantiOlayiVeren {
   TelsizSohbetServisi(
     this.adres, {
     TelsizBaglantisi? baglanti,
@@ -45,7 +45,31 @@ class TelsizSohbetServisi implements SohbetServisi, AcilDurdurabilir, OturumBilg
     }
   }
 
+  final _baglantiOlayi = ValueNotifier<BaglantiOlayi?>(null);
+  bool? _sonBildirilen; // true: bağlandı, false: hata; yeniden denemeler aynı hatayı tekrar göstermesin
+  int _olaySayaci = 0;
+
+  @override
+  ValueListenable<BaglantiOlayi?> get baglantiOlayi => _baglantiOlayi;
+
+  void _olayBildir(bool basarili, String mesaj) {
+    if (_sonBildirilen == basarili) return;
+    _sonBildirilen = basarili;
+    debugPrint('[telsiz] ${basarili ? "bağlanıldı" : "bağlanılamadı"}: $mesaj');
+    _baglantiOlayi.value = BaglantiOlayi(basarili: basarili, mesaj: mesaj, sayac: ++_olaySayaci);
+  }
+
   void _durumDegisti() {
+    switch (baglanti.durum.value) {
+      case BaglantiDurumu.bagli:
+        _olayBildir(true, 'Yer istasyonuna bağlanıldı.');
+      case BaglantiDurumu.hata:
+        _olayBildir(false, baglanti.sonHata ?? 'Yer istasyonuna bağlanılamadı.');
+      case BaglantiDurumu.kopuk:
+        _sonBildirilen = null;
+      case BaglantiDurumu.baglaniyor:
+        break;
+    }
     final o = _oturum.value;
     if (o != null && o.bagli && baglanti.durum.value != BaglantiDurumu.bagli) _oturum.value = o.kopuk();
   }

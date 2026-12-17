@@ -44,11 +44,49 @@ class _SohbetEkraniState extends State<SohbetEkrani> {
     k.yukle();
     unawaited(k.oturumuAc()); // giriş yapınca rol rozeti hemen görünsün
     k.addListener(_asagiKaydir);
+    k.baglantiOlayi?.addListener(_baglantiOlayiGeldi);
+  }
+
+  void _baglantiOlayiGeldi() {
+    final o = k.baglantiOlayi?.value;
+    if (o == null || !mounted) return;
+    final mesajci = ScaffoldMessenger.of(context);
+    mesajci.hideCurrentSnackBar();
+    if (o.basarili) {
+      mesajci.showSnackBar(SnackBar(
+        backgroundColor: Colors.green.shade700,
+        content: Row(children: [
+          const Icon(Icons.check_circle, color: Colors.white),
+          const SizedBox(width: 12),
+          Expanded(child: Text(o.mesaj)),
+        ]),
+      ));
+      return;
+    }
+    showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.error_outline, color: Colors.red, size: 36),
+        title: const Text('Bağlanılamadı'),
+        content: SingleChildScrollView(child: Text(o.mesaj)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Kapat')),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(c);
+              unawaited(k.oturumuAc());
+            },
+            child: const Text('Tekrar dene'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   void dispose() {
     k.removeListener(_asagiKaydir);
+    k.baglantiOlayi?.removeListener(_baglantiOlayiGeldi);
     _kaydirma.dispose();
     super.dispose();
   }

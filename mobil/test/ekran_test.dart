@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:telsiz/app.dart';
+import 'package:drone_voice_control/app.dart';
 
 void main() {
   testWidgets('bas-konuş tuşu dokunduğun anda tepki verir', (tester) async {

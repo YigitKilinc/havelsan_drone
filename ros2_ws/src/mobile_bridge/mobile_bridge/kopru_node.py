@@ -3,6 +3,7 @@
 """kopru_node.py: telsiz köprüsü ros 2 düğümü (telefon <-> deneme)"""
 
 import asyncio
+import ssl
 import importlib.util
 import os
 import secrets
@@ -17,7 +18,7 @@ import numpy as np
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from std_msgs.msg import Empty, String
+from std_msgs.msg import Empty
 
 from drone_interfaces.msg import CommandList, DroneCommand, Feedback, VoiceText
 
@@ -87,7 +88,6 @@ class TelsizKoprusu(Node):
         self._stt_model = str(p('stt_model_yolu', '').value)
         self._stt_yolu = _stt_motoru_bul(str(p('stt_motoru_yolu', '').value))
 
-        self.pub_metin = self.create_publisher(String, '/voice/text', 10)
         self.pub_ses = self.create_publisher(VoiceText, '/voice/stt', 10)
         self.pub_komut = self.create_publisher(CommandList, '/drone/command', 10)
         self.pub_iptal = self.create_publisher(Empty, '/voice/iptal', 10)
@@ -162,12 +162,24 @@ class TelsizKoprusu(Node):
             return None
 
     # asyncio thread
+    def _asyncio_hatasi(self, loop, baglam):
+        """TLS el sıkışması yarım kalan/başarısız istemciler (sertifika reddi, kesilen bağlantı) sessiz
+        kalmasın: yöneticiye ve terminale düşer."""
+        hata = baglam.get('exception')
+        mesaj = baglam.get('message', '')
+        if isinstance(hata, (ssl.SSLError, TimeoutError, ConnectionError)) or 'SSL' in mesaj:
+            self.kopru._logla('warn', f'🔌 TLS/bağlantı hatası (istemci el sıkışamadı): {hata or mesaj}')
+        else:
+            loop.default_exception_handler(baglam)
+
     def _dongu(self):
         asyncio.set_event_loop(self.loop)
+        self.loop.set_exception_handler(self._asyncio_hatasi)
         try:
             self.loop.run_until_complete(sunucu_baslat(
                 self.kopru.baglanti, self.host, self.port, self.yol,
-                ssl_baglami=self.ssl_baglami, en_cok_baglanti=self.en_cok_baglanti))
+                ssl_baglami=self.ssl_baglami, en_cok_baglanti=self.en_cok_baglanti,
+                olay=self.kopru._logla))
         except BaseException as e:  # noqa: BLE001
             self._hata = e
             self._hazir.set()
@@ -215,13 +227,17 @@ class TelsizKoprusu(Node):
         self.kopru.stt, self.kopru.stt_motoru = cevir, ad
 
     # RosArayuzu (kopru çağırır)
-    def metin_yayinla(self, metin: str):
-        self.pub_metin.publish(String(data=metin))
+    def metin_yayinla(self, metin: str, istek_id: int = 0):
+        # String'te id taşınamaz: yazılı metin de VoiceText olarak gider (kaynak 'yazi': ses damgası yok)
+        msg = VoiceText()
+        msg.metin, msg.kaynak, msg.istek_id = metin, 'yazi', int(istek_id)
+        self.pub_ses.publish(msg)
 
-    def ses_metni_yayinla(self, metin: str, konusma_s: float):
+    def ses_metni_yayinla(self, metin: str, konusma_s: float, istek_id: int = 0):
         simdi = self.get_clock().now()
         msg = VoiceText()
         msg.metin, msg.kaynak, msg.konusma_s = metin, 'telefon', float(konusma_s)
+        msg.istek_id = int(istek_id)
         msg.t_konusma_bitti = msg.t_stt_bitti = simdi.to_msg()
         self.pub_ses.publish(msg)
 
@@ -237,12 +253,12 @@ class TelsizKoprusu(Node):
 
     # ros -> kopru (thread güvenli)
     def _feedback_cb(self, msg: Feedback):
-        self.loop.call_soon_threadsafe(self.kopru.ros_geri_bildirim, msg.durum, msg.mesaj)
+        self.loop.call_soon_threadsafe(self.kopru.ros_geri_bildirim, msg.durum, msg.mesaj, int(msg.istek_id))
 
     def _komut_cb(self, msg: CommandList):
         adimlar = [adim_sozlugu(a) for a in msg.adimlar]
         self.loop.call_soon_threadsafe(self.kopru.ros_komut, adimlar, msg.metin, msg.kaynak,
-                                       bool(msg.kuyruga_ekle))
+                                       bool(msg.kuyruga_ekle), int(msg.istek_id))
 
     def kapat(self):
         if getattr(self, '_adres_dosyasi', None):

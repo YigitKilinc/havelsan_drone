@@ -69,3 +69,27 @@ abstract class OturumBilgisiVeren {
   /// Bağlantıyı şimdi kurar (giriş yapınca rol görünsün diye); hata fırlatmaz.
   Future<void> oturumuAc();
 }
+
+/// Köprüye bağlanma sonucu (ekranda pop-up olarak gösterilir).
+@immutable
+class BaglantiOlayi {
+  const BaglantiOlayi({required this.basarili, required this.mesaj, required this.sayac});
+
+  final bool basarili;
+  final String mesaj;
+
+  /// Aynı içerikli iki olayın farklı sayılması için (ValueNotifier eşitlikte bildirmez).
+  final int sayac;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BaglantiOlayi && other.basarili == basarili && other.mesaj == mesaj && other.sayac == sayac;
+
+  @override
+  int get hashCode => Object.hash(basarili, mesaj, sayac);
+}
+
+/// İsteğe bağlı yetenek: bağlanıldı / bağlanılamadı bildirimi veren servis.
+abstract class BaglantiOlayiVeren {
+  ValueListenable<BaglantiOlayi?> get baglantiOlayi;
+}

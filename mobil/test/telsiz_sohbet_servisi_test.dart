@@ -122,9 +122,9 @@ void main() {
     b.gelsin({'tip': 'geri_bildirim', 'acil': true, 'durum': 'acil_dur', 'mesaj': 'Drone sabitlendi.'});
     await basarili;
 
-    final basarisiz = s.acilDur();
+    final basarisiz = expectLater(s.acilDur(), throwsA(isA<StateError>()));
     await bosalt();
     b.gelsin({'tip': 'geri_bildirim', 'acil': true, 'durum': 'hata', 'mesaj': 'onay gelmedi'});
-    await expectLater(basarisiz, throwsA(isA<StateError>()));
+    await basarisiz;
   });
 }
