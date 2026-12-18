@@ -46,13 +46,30 @@ def _sayi_yaz(deger):
     return f'{deger:g}'
 
 
+_KALIN_UNLULER = frozenset('aıou')
+_INCE_UNLULER = frozenset('eiöü')
+# sayi gibi gorunen ama sayi olmayan ekli kelimeler: "yüzde 50" (yuzde = oran)
+EKLI_SAYI_DEGIL = frozenset({'yüzde'})
+
+
+def _unlu_uyumu(kok, ek):
+    """'bin'+'a' (bina) uyumsuz: ek unlusu kokun son unlusuyle ayni sinifta olmali"""
+    kok_unlu = next((h for h in reversed(kok) if h in _KALIN_UNLULER or h in _INCE_UNLULER), None)
+    ek_unlu = next((h for h in ek if h in _KALIN_UNLULER or h in _INCE_UNLULER), None)
+    if kok_unlu is None or ek_unlu is None:
+        return True
+    return (kok_unlu in _KALIN_UNLULER) == (ek_unlu in _KALIN_UNLULER)
+
+
 def _ekli_sayi(token):
     """'elliye' -> ('elli', 'ye'); ek yoksa ya da sayi degilse None"""
+    if token in EKLI_SAYI_DEGIL:
+        return None
     for ek in EKLER:
         if token.endswith(ek) and len(token) > len(ek):
             kok = token[:-len(ek)].rstrip("'")
             kok = YUMUSAMA.get(kok, kok)
-            if kok in SAYI_KELIMELERI or kok == 'buçuk':
+            if (kok in SAYI_KELIMELERI or kok == 'buçuk') and _unlu_uyumu(kok, ek):
                 return kok, ek
     return None
 
@@ -80,6 +97,14 @@ class _Toplayici:
         self.toplam = 0
         self.grup = 0
         self.buçuk = False
+
+    def sigar_mi(self, token):
+        """'bir beş' 6 degil iki ayri sayidir: birler hanesi doluyken yeni birler/onlar gelmez"""
+        if token in BIRLER:
+            return self.grup % 10 == 0
+        if token in ONLAR:
+            return self.grup % 100 == 0
+        return True
 
     def ekle(self, token):
         if _rakam_mi(token):
@@ -116,7 +141,8 @@ def _sayilari_cevir(tokenler):
 
         # tek basina "bir"/"on" gibi belirsiz kelimeler
         sonraki_kok = (_ekli_sayi(sonraki) or (sonraki,))[0]
-        if tok == 'bir' and (sonraki_kok in ONLAR or sonraki_kok in ('yüz', 'bin') or _rakam_mi(sonraki)):
+        if tok == 'bir' and (sonraki_kok in BIRLER or sonraki_kok in ONLAR or sonraki_kok in ('yüz', 'bin')
+                             or _rakam_mi(sonraki)):
             cikti.append(tok)
             i += 1
             continue
@@ -134,12 +160,14 @@ def _sayilari_cevir(tokenler):
         ek = ''
         while i < n:
             tok = tokenler[i]
-            if _sayi_mi(tok) or (tok == 'buçuk' and not top.buçuk) or \
+            if (_sayi_mi(tok) and top.sigar_mi(tok) and not top.buçuk) or (tok == 'buçuk' and not top.buçuk) or \
                     (_rakam_mi(tok) and top.deger() == 0 and i + 1 < n and tokenler[i + 1] in CARPANLAR):
                 top.ekle(tok)
                 i += 1
                 continue
             parca = _ekli_sayi(tok)
+            if parca and (top.buçuk or not top.sigar_mi(parca[0])):
+                break
             if parca:
                 top.ekle(parca[0])
                 ek = parca[1]
@@ -200,6 +228,9 @@ def _yuvarla(deger):
     return _sayi_yaz(round(deger, 2))
 
 
+SAAT_KELIMELERI = ('saat', 'saatte', 'saate', 'h', 'sa')
+
+
 def _zaman_ve_hizi_cevir(tokenler):
     """Carpma/bolme llm'e birakilmaz: dakika -> saniye, km/saat -> m/s"""
     t = [x for i, x in enumerate(tokenler)  # "m bölü saniye" -> "m saniye"
@@ -213,7 +244,9 @@ def _zaman_ve_hizi_cevir(tokenler):
         if _rakam_mi(tok) and sonraki in ('dakika', 'dakikalık'):
             cikti += [_yuvarla(float(tok) * 60), 'saniye' if sonraki == 'dakika' else 'saniyelik']
             i += 2
-        elif _rakam_mi(tok) and sonraki == 'm' and sonraki2 in ('saat', 'saatte'):
+        elif _rakam_mi(tok) and sonraki == 'm' and sonraki2 in SAAT_KELIMELERI and \
+                not (sonraki2 == 'saatte' and i + 3 < len(t) and _rakam_mi(t[i + 3])):
+            # "20 m saatte 30000 m" -> 20 m mesafe, hiz saatte 30 km (asagidaki dal)
             cikti += [_yuvarla(float(tok) / 3600), 'm', 's']  # 15000 m saat
             i += 3
         elif tok == 'saatte' and _rakam_mi(sonraki) and sonraki2 == 'm':

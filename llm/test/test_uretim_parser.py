@@ -81,8 +81,11 @@ def test_llm_bagaci_ayiklanmis_govdeyi_alir(yakala):
 
 
 def _egitim_satirlari():
-    for ad in ('train.jsonl', 'train_harita.jsonl'):
-        yol = os.path.join(KOK, 'finetune', 'data_faz5', ad)
+    # faz 6 (temizlenmis faz 5'i de icerir, duzeltilmis normalize ile uretildi) varsa o; yoksa faz 5
+    faz6 = os.path.join(KOK, 'finetune', 'train', 'data_faz6', 'train.jsonl')
+    yollar = [faz6] if os.path.exists(faz6) else [
+        os.path.join(KOK, 'finetune', 'data_faz5', ad) for ad in ('train.jsonl', 'train_harita.jsonl')]
+    for yol in yollar:
         if os.path.exists(yol):
             with open(yol, encoding='utf-8') as f:
                 for satir in f:

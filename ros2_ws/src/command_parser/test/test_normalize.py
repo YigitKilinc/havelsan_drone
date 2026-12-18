@@ -94,3 +94,23 @@ def test_en_az_40_ornek():
 
 def test_tr_kucuk():
     assert tr_kucuk('ISPARTA İZMİR') == 'ısparta izmir'
+
+
+# faz 6 oncesi duzeltilen normalize hatalari (egitim verisine sizmasinlar)
+@pytest.mark.parametrize('girdi, beklenen', [
+    ('bina', 'bina'),                        # 'bin'+'a' unlu uyumuna aykiri: sayi degil (1000'a degil)
+    ('binaya git', 'binaya git'),
+    ('bine çık', "1000'e çık"),
+    ('yüzde elli', 'yüzde 50'),              # yuzde oran: 100'de degil
+    ('bir beş metre yüksel', 'bir 5 m yüksel'),  # birler haneleri toplanmaz (6 degil)
+    ('beş altı metre', '5 6 m'),
+    ('yirmi otuz', '20 30'),
+    ('on beş metre', '15 m'),
+    ('yüz bir', '101'),
+    ('50 km/h ile git', '13.89 m s ile git'),
+    ('hızını kırk kilometre saate ayarla', 'hızını 11.11 m s ayarla'),
+    ('ileri 324 metre saatte 45 kilometre ile uç', 'ileri 324 m 12.5 m s ile uç'),  # mesafe + hiz
+    ('15000 metre saatte', '4.17 m s'),
+])
+def test_faz6_normalize_duzeltmeleri(girdi, beklenen):
+    assert normalize(girdi) == beklenen
