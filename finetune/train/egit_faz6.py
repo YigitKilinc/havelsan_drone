@@ -37,7 +37,7 @@ KISA_SISTEM_PROMPT = "Drone komutunu JSON'a çevir."
 YANIT_BASI = '<|im_start|>assistant\n<think>\n\n</think>\n\n'
 DEPO = 'YigitKilinc/havelsan_drone'
 # veri setinin bulundugu commit ve dosya ozetleri (python3 -m finetune.data_gen.faz6.uret ciktisi)
-VERI_SHA = 'feat/faz6-dataset'
+VERI_SHA = '88f58a7a62854b76a985f16e3ca9d3590f04a0f6'  # data_faz6'yi ekleyen commit
 VERI_YOLU = 'finetune/train/data_faz6'
 DOSYA_SHA256 = {
     'train.jsonl': '4e2348caa5e0cbac5949e32720ff589c7bcf8276a918334e6da4b720ddade5c2',
