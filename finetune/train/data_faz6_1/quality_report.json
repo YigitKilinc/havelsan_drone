@@ -1,0 +1,2117 @@
+{
+ "surum": "faz6_1",
+ "faz6_1": {
+  "satir": {
+   "train": 40766,
+   "val": 4126,
+   "test": 4993,
+   "toplam": 49885
+  },
+  "gecersiz_jsonl": {
+   "train": 0,
+   "val": 0,
+   "test": 0
+  },
+  "hatalar": {},
+  "meta_uyumsuz": {},
+  "ros_uyumsuz_pozitif": {
+   "git_yon": 5241,
+   "irtifaya_cik": 209,
+   "alcal": 228,
+   "yuksel": 421
+  },
+  "faz": {
+   "faz6_1": 44003,
+   "faz5": 5882
+  },
+  "komut": {
+   "train": {
+    "git_yon": 32750,
+    "don": 7867,
+    "yere_git": 7016,
+    "kalk": 5291,
+    "yuksel": 3579,
+    "bekle": 3154,
+    "irtifaya_cik": 2994,
+    "alcal": 2697,
+    "yakin_yere_git": 2368,
+    "eve_don": 1998,
+    "hiz_ayarla": 1940,
+    "in": 1785,
+    "git_koordinat": 1081,
+    "dur": 326
+   },
+   "val": {
+    "git_yon": 3025,
+    "don": 713,
+    "yere_git": 668,
+    "kalk": 504,
+    "yuksel": 444,
+    "alcal": 333,
+    "irtifaya_cik": 311,
+    "bekle": 294,
+    "yakin_yere_git": 216,
+    "eve_don": 194,
+    "in": 170,
+    "git_koordinat": 149,
+    "hiz_ayarla": 147,
+    "dur": 39
+   },
+   "test": {
+    "git_yon": 3710,
+    "yere_git": 863,
+    "don": 848,
+    "yuksel": 665,
+    "kalk": 638,
+    "bekle": 488,
+    "irtifaya_cik": 392,
+    "alcal": 323,
+    "yakin_yere_git": 311,
+    "hiz_ayarla": 229,
+    "in": 218,
+    "eve_don": 217,
+    "git_koordinat": 135,
+    "dur": 33
+   }
+  },
+  "git_yon_yon": {
+   "ileri": [
+    12887,
+    32.6
+   ],
+   "geri": [
+    5957,
+    15.1
+   ],
+   "sag": [
+    3558,
+    9.0
+   ],
+   "sol": [
+    3504,
+    8.9
+   ],
+   "guney": [
+    3459,
+    8.8
+   ],
+   "bati": [
+    3411,
+    8.6
+   ],
+   "kuzey": [
+    3388,
+    8.6
+   ],
+   "dogu": [
+    3321,
+    8.4
+   ]
+  },
+  "don_yon": {
+   "sag": 4456,
+   "sol": 4972
+  },
+  "don_derece": {
+   "<=180": 1681,
+   "<=90": 4913,
+   "<=45": 1499,
+   "<=270": 670,
+   "<=360": 665
+  },
+  "metre": {
+   "<=50": 10615,
+   "<=500": 17037,
+   "<=100": 9439,
+   "<=1000": 3130,
+   "<=5": 4192,
+   "<=10": 2228,
+   "<=1": 661
+  },
+  "saniye": {
+   "<=5": 1466,
+   "<=60": 1432,
+   "<=30": 1829,
+   "<=120": 1127,
+   "<=600": 919,
+   "<=10": 838,
+   "<=1": 246
+  },
+  "hiz": {
+   "<=15": 1127,
+   "<=1": 442,
+   "<=3": 1244,
+   "<=5": 675,
+   "<=10": 1450,
+   ">15": 33
+  },
+  "adim_sayisi": {
+   "train": {
+    "1": 22211,
+    "2": 5273,
+    "3": 5743,
+    "4": 4724,
+    "5": 2815
+   },
+   "val": {
+    "1": 2381,
+    "2": 522,
+    "3": 517,
+    "4": 458,
+    "5": 248
+   },
+   "test": {
+    "1": 2770,
+    "2": 687,
+    "3": 639,
+    "4": 588,
+    "5": 309
+   }
+  },
+  "uzunluk_karakter": {
+   "ortalama": 53.19,
+   "p50": 38,
+   "p95": 126,
+   "p99": 148,
+   "max": 199
+  },
+  "uzunluk_kelime": {
+   "ortalama": 10.42,
+   "p50": 8,
+   "p95": 25,
+   "p99": 29,
+   "max": 39
+  },
+  "negatif_orani": {
+   "train": 0.199,
+   "val": 0.2038,
+   "test": 0.1778
+  },
+  "negatif_kategori": {
+   "bozuk_zincir": 1953,
+   "self_correction": 898,
+   "faz6_eksik": 852,
+   "negation": 836,
+   "faz6_desteklenmeyen": 768,
+   "faz6_yarim": 452,
+   "contradictory_command": 427,
+   "cancellation": 417,
+   "question": 398,
+   "reported_speech": 353,
+   "irrelevant_numeric_expression": 327,
+   "past_tense": 269,
+   "conditional": 248,
+   "ambiguous_command": 236,
+   "incomplete_speech": 218,
+   "sohbet": 212,
+   "hypothetical": 201,
+   "command_discussion": 151,
+   "eksik": 128,
+   "yarim": 125,
+   "context_dependent": 121,
+   "desteklenmeyen": 119,
+   "ek": 39,
+   "belirsiz_bekle": 35,
+   "faz5": 30,
+   "harita": 27
+  },
+  "gurultu_orani": {
+   "pozitif": 0.2257,
+   "negatif": 0.2433
+  },
+  "gurultu_turu": {
+   "dolgu": 6211,
+   "kelime": 5355,
+   "bicim": 5060,
+   "ascii": 3029,
+   "ek_kaybi": 1651,
+   "baglac": 556,
+   "kesme": 133
+  },
+  "noise_source": {
+   "none": 38254,
+   "synthetic": 11432,
+   "synthetic_tts_stt": 199
+  },
+  "anlam_kapisi": {
+   "toplam": 0,
+   "neden": {},
+   "ornek": {}
+  },
+  "fiziksel_akis": {
+   "faz5: havada_kalk": 89,
+   "faz5: eve_don_sonrasi": 148,
+   "faz5: in_sonrasi_hareket": 98,
+   "faz5: ardisik_don": 11
+  },
+  "canli_koruma_red": {
+   "toplam": 0,
+   "neden": {},
+   "ornek": []
+  },
+  "yonsuz_ilerle_yamasi": {
+   "llm_e_giden_pozitif": 39969,
+   "yama_girdiyi_degistirir": 4034
+  },
+  "yere_git_ascii_ad": 519,
+  "tekrar_bolum_ici": {
+   "train": 0,
+   "val": 0,
+   "test": 0
+  },
+  "celiskili_etiket_normalize": {
+   "grup": 0,
+   "satir": 0,
+   "ornek": []
+  },
+  "celiskili_etiket_maske": {
+   "grup": 0,
+   "satir": 0,
+   "ornek": []
+  },
+  "cok_adim": {
+   "satir": 22523,
+   "benzersiz_dizi": 8353
+  },
+  "sizinti": {
+   "1_ham": {
+    "train∩val": 0,
+    "train∩test": 0,
+    "val∩test": 0
+   },
+   "2_normalize": {
+    "train∩val": 0,
+    "train∩test": 0,
+    "val∩test": 0
+   },
+   "3_maske": {
+    "train∩val": 0,
+    "train∩test": 0,
+    "val∩test": 0
+   },
+   "4_aile": {
+    "train∩val": 0,
+    "train∩test": 0,
+    "val∩test": 0
+   },
+   "8_yakin_kopya": {
+    "train∩val": 0,
+    "train∩test": 0,
+    "val∩test": 0
+   },
+   "4_sablon_ailesi": {
+    "train∩val": 0,
+    "train∩test": 0,
+    "val∩test": 0
+   },
+   "5_parent_id": {
+    "train": 0,
+    "val": 0,
+    "test": 0
+   },
+   "6_kardes": {
+    "farkli_bolumde_kardes_grubu": 0
+   },
+   "7_yer_adi_kanonik": {
+    "train∩val": 0,
+    "train∩test": 0,
+    "val∩test": 0
+   },
+   "7_yer_adi_grup": {
+    "train∩val": 0,
+    "train∩test": 0,
+    "val∩test": 0
+   },
+   "9_komut_dizisi": {
+    "val": {
+     "cok_adimli": 1745,
+     "trainde_gorulmemis_dizi_satiri": 724,
+     "gorulmemis_oran": 0.4149,
+     "benzersiz_dizi": 1009,
+     "trainde_olmayan_benzersiz_dizi": 557
+    },
+    "test": {
+     "cok_adimli": 2223,
+     "trainde_gorulmemis_dizi_satiri": 867,
+     "gorulmemis_oran": 0.39,
+     "benzersiz_dizi": 1238,
+     "trainde_olmayan_benzersiz_dizi": 651
+    }
+   },
+   "10_el_yazisi": {
+    "train": 0,
+    "val": 0,
+    "test": 0
+   },
+   "10_eval_setleri": {
+    "test_negation": {
+     "train_val_normalize": 0,
+     "train_val_maske": 0
+    },
+    "test_correction": {
+     "train_val_normalize": 0,
+     "train_val_maske": 0
+    },
+    "test_contradiction": {
+     "train_val_normalize": 0,
+     "train_val_maske": 0
+    },
+    "test_safety": {
+     "train_val_normalize": 0,
+     "train_val_maske": 0
+    },
+    "test_unseen_chain": {
+     "train_val_normalize": 0,
+     "train_val_maske": 0
+    },
+    "test_numeric": {
+     "train_val_normalize": 0,
+     "train_val_maske": 0
+    },
+    "test_hard_negative": {
+     "train_val_normalize": 0,
+     "train_val_maske": 0
+    },
+    "test_stt_noise": {
+     "train_val_normalize": 0,
+     "train_val_maske": 0
+    }
+   }
+  },
+  "sizinti_ornek": {
+   "1_ham": [],
+   "2_normalize": [],
+   "3_maske": [],
+   "4_aile": [],
+   "8_yakin_kopya": [],
+   "7_yer_adi_grup": []
+  }
+ },
+ "faz6_baseline": {
+  "satir": {
+   "train": 32365,
+   "val": 3467,
+   "test": 4204,
+   "toplam": 40036
+  },
+  "gecersiz_jsonl": {
+   "train": 0,
+   "val": 0,
+   "test": 0
+  },
+  "hatalar": {},
+  "meta_uyumsuz": {
+   "ham normalize != girdi": 9
+  },
+  "ros_uyumsuz_pozitif": {
+   "git_yon": 4142,
+   "alcal": 230,
+   "yuksel": 369,
+   "irtifaya_cik": 201
+  },
+  "faz": {
+   "faz6": 33671,
+   "faz5": 6365
+  },
+  "komut": {
+   "train": {
+    "git_yon": 25799,
+    "don": 7330,
+    "yere_git": 6434,
+    "kalk": 4373,
+    "yuksel": 3361,
+    "bekle": 2953,
+    "irtifaya_cik": 2779,
+    "alcal": 2351,
+    "yakin_yere_git": 2072,
+    "hiz_ayarla": 1812,
+    "eve_don": 1768,
+    "in": 1687,
+    "git_koordinat": 1015,
+    "dur": 137
+   },
+   "val": {
+    "git_yon": 2605,
+    "don": 689,
+    "yere_git": 606,
+    "kalk": 462,
+    "yuksel": 338,
+    "bekle": 324,
+    "irtifaya_cik": 302,
+    "alcal": 248,
+    "yakin_yere_git": 240,
+    "eve_don": 170,
+    "in": 164,
+    "hiz_ayarla": 140,
+    "git_koordinat": 130,
+    "dur": 15
+   },
+   "test": {
+    "git_yon": 3001,
+    "don": 923,
+    "yere_git": 858,
+    "kalk": 538,
+    "yuksel": 522,
+    "alcal": 447,
+    "bekle": 402,
+    "irtifaya_cik": 315,
+    "yakin_yere_git": 257,
+    "eve_don": 230,
+    "hiz_ayarla": 212,
+    "in": 184,
+    "git_koordinat": 158,
+    "dur": 13
+   }
+  },
+  "git_yon_yon": {
+   "ileri": [
+    16375,
+    52.1
+   ],
+   "geri": [
+    4472,
+    14.2
+   ],
+   "sag": [
+    1859,
+    5.9
+   ],
+   "guney": [
+    1809,
+    5.8
+   ],
+   "dogu": [
+    1745,
+    5.6
+   ],
+   "kuzey": [
+    1727,
+    5.5
+   ],
+   "bati": [
+    1720,
+    5.5
+   ],
+   "sol": [
+    1698,
+    5.4
+   ]
+  },
+  "don_yon": {
+   "sag": 4687,
+   "sol": 4255
+  },
+  "don_derece": {
+   "<=90": 4244,
+   "<=45": 1545,
+   "<=180": 1866,
+   "<=360": 624,
+   "<=270": 663
+  },
+  "metre": {
+   "<=500": 14132,
+   "<=50": 8862,
+   "<=5": 3644,
+   "<=10": 1778,
+   "<=100": 7757,
+   "<=1000": 2650,
+   "<=1": 548
+  },
+  "saniye": {
+   "<=5": 1185,
+   "<=30": 1384,
+   "<=10": 654,
+   "<=600": 836,
+   "<=120": 1033,
+   "<=1": 220,
+   "<=60": 1064
+  },
+  "hiz": {
+   "<=3": 1207,
+   "<=10": 1410,
+   "<=5": 629,
+   "<=15": 1081,
+   "<=1": 403,
+   ">15": 53
+  },
+  "adim_sayisi": {
+   "train": {
+    "1": 16797,
+    "2": 4471,
+    "3": 4619,
+    "4": 3923,
+    "5": 2555
+   },
+   "val": {
+    "1": 1922,
+    "2": 501,
+    "3": 431,
+    "4": 374,
+    "5": 239
+   },
+   "test": {
+    "1": 2270,
+    "2": 566,
+    "3": 578,
+    "4": 479,
+    "5": 311
+   }
+  },
+  "uzunluk_karakter": {
+   "ortalama": 53.34,
+   "p50": 41,
+   "p95": 124,
+   "p99": 147,
+   "max": 202
+  },
+  "uzunluk_kelime": {
+   "ortalama": 10.52,
+   "p50": 8,
+   "p95": 25,
+   "p99": 29,
+   "max": 40
+  },
+  "negatif_orani": {
+   "train": 0.1295,
+   "val": 0.137,
+   "test": 0.1301
+  },
+  "negatif_kategori": {
+   "negatif:bozuk_zincir": 2172,
+   "negatif:eksik": 1097,
+   "negatif:desteklenmeyen": 918,
+   "negatif:yarim": 700,
+   "negatif:sohbet": 215,
+   "negatif:ek": 52,
+   "negatif:harita": 27,
+   "ek": 27,
+   "sablon": 6
+  },
+  "gurultu_orani": {
+   "pozitif": 0.1679,
+   "negatif": 0.0
+  },
+  "gurultu_turu": {
+   "kelime": 3043,
+   "dolgu": 2852,
+   "bicim": 2546,
+   "ascii": 1474,
+   "ek_kaybi": 811,
+   "baglac": 327,
+   "kesme": 141
+  },
+  "noise_source": {
+   "yok(eski meta)": 40036
+  },
+  "anlam_kapisi": {
+   "toplam": 47,
+   "neden": {
+    "faz5/ek: komut kaniti yok": 29,
+    "faz5/ek: yon kaniti yok": 7,
+    "faz5/ek: yan cumle hizasi": 4,
+    "faz5/ek: dur politikasi (kanit yok ya da yalniz bekle)": 4,
+    "faz5/cesitleme: dur politikasi (kanit yok ya da yalniz bekle)": 2,
+    "faz5/ek: goreli etiket ama mutlak ifade (m'ye)": 1
+   },
+   "ornek": {
+    "faz5/ek: komut kaniti yok": [
+     [
+      "126 m yüksel",
+      "{\"adimlar\":[{\"komut\":\"irtifaya_cik\",\"metre\":126}]}"
+     ],
+     [
+      "hadi sağa dön daha sonra bir 25 m'ye kadar kalsana sonra şimdi iniş yapalım",
+      "{\"adimlar\":[{\"komut\":\"don\",\"yon\":\"sag\",\"derece\":90},{\"komut\":\"kalk\",\"irtifa_m\":25},{\"komut\":\"in\"}]}"
+     ],
+     [
+      "kalktığın yeri dön sonra 100 m aşığı insana",
+      "{\"adimlar\":[{\"komut\":\"eve_don\"},{\"komut\":\"alcal\",\"metre\":100}]}"
+     ]
+    ],
+    "faz5/ek: yan cumle hizasi": [
+     [
+      "şimdi 15 m alçal ve irtifanı 10 m yükselt arkasından geldiğin yere dön",
+      "{\"adimlar\":[{\"komut\":\"irtifaya_cik\",\"metre\":15},{\"komut\":\"yuksel\",\"metre\":10},{\"komut\":\"eve_don\"}]}"
+     ],
+     [
+      "86 m'ye kadar yükselir misin sonrasında doğu tarafına doğru 40 m git",
+      "{\"adimlar\":[{\"komut\":\"yuksel\",\"metre\":86},{\"komut\":\"git_yon\",\"yon\":\"dogu\",\"metre\":40}]}"
+     ],
+     [
+      "10 m'ye kadar kalkış yap sonra ilk 80 m olacak şekilde ayarla",
+      "{\"adimlar\":[{\"komut\":\"kalk\",\"irtifa_m\":10},{\"komut\":\"irtifaya_cik\",\"metre\":80}]}"
+     ]
+    ],
+    "faz5/ek: yon kaniti yok": [
+     [
+      "kalkış yapıp sayöhüne 96 ° dön",
+      "{\"adimlar\":[{\"komut\":\"kalk\"},{\"komut\":\"don\",\"yon\":\"sag\",\"derece\":96}]}"
+     ],
+     [
+      "30 m git",
+      "{\"adimlar\":[{\"komut\":\"git_yon\",\"yon\":\"geri\",\"metre\":30}]}"
+     ],
+     [
+      "yere 30 m git",
+      "{\"adimlar\":[{\"komut\":\"git_yon\",\"yon\":\"geri\",\"metre\":30}]}"
+     ]
+    ],
+    "faz5/ek: dur politikasi (kanit yok ya da yalniz bekle)": [
+     [
+      "bak haber yap",
+      "{\"adimlar\":[{\"komut\":\"dur\"}]}"
+     ],
+     [
+      "tamam bekle",
+      "{\"adimlar\":[{\"komut\":\"dur\"}]}"
+     ],
+     [
+      "hemen ipta",
+      "{\"adimlar\":[{\"komut\":\"dur\"}]}"
+     ]
+    ],
+    "faz5/ek: goreli etiket ama mutlak ifade (m'ye)": [
+     [
+      "400 m'ye kadar alçaların mısın",
+      "{\"adimlar\":[{\"komut\":\"alcal\",\"metre\":400}]}"
+     ]
+    ],
+    "faz5/cesitleme: dur politikasi (kanit yok ya da yalniz bekle)": [
+     [
+      "bazı geç hadi",
+      "{\"adimlar\":[{\"komut\":\"dur\"}]}"
+     ],
+     [
+      "bazı geç artık",
+      "{\"adimlar\":[{\"komut\":\"dur\"}]}"
+     ]
+    ]
+   }
+  },
+  "fiziksel_akis": {
+   "faz5: in_sonrasi_hareket": 106,
+   "faz6: ardisik_don": 395,
+   "faz5: havada_kalk": 111,
+   "faz5: eve_don_sonrasi": 161,
+   "faz5: ardisik_don": 11
+  },
+  "canli_koruma_red": {
+   "toplam": 15,
+   "neden": {
+    "LLM cümleyle ilgisiz komut üretti": 15
+   },
+   "ornek": [
+    [
+     "hadi sağa dön daha sonra bir 25 m'ye kadar kalsana sonra şimdi iniş yapalım",
+     "LLM cümleyle ilgisiz komut üretti (kalk); reddedildi"
+    ],
+    [
+     "bekle 20 saniye arkasından lütfen yeniş yap",
+     "LLM cümleyle ilgisiz komut üretti (in); reddedildi"
+    ],
+    [
+     "hadi hadi",
+     "LLM cümleyle ilgisiz komut üretti (in); reddedildi"
+    ],
+    [
+     "bak haber yap",
+     "LLM cümleyle ilgisiz komut üretti (dur); reddedildi"
+    ],
+    [
+     "önce şimdi eve dönelim sonra bir 15 m'ye kadar kalsana",
+     "LLM cümleyle ilgisiz komut üretti (kalk); reddedildi"
+    ],
+    [
+     "lutfen yenis yap hemen",
+     "LLM cümleyle ilgisiz komut üretti (in); reddedildi"
+    ],
+    [
+     "250 m yükselir misin lütfen ve sonra güneye 10 m gidip hemen yeniş yap",
+     "LLM cümleyle ilgisiz komut üretti (in); reddedildi"
+    ],
+    [
+     "bazı geç hadi",
+     "LLM cümleyle ilgisiz komut üretti (dur); reddedildi"
+    ],
+    [
+     "bazı geç artık",
+     "LLM cümleyle ilgisiz komut üretti (dur); reddedildi"
+    ],
+    [
+     "hemen ipta",
+     "LLM cümleyle ilgisiz komut üretti (dur); reddedildi"
+    ]
+   ]
+  },
+  "yonsuz_ilerle_yamasi": {
+   "llm_e_giden_pozitif": 34743,
+   "yama_girdiyi_degistirir": 5553
+  },
+  "yere_git_ascii_ad": 303,
+  "tekrar_bolum_ici": {
+   "train": 0,
+   "val": 0,
+   "test": 0
+  },
+  "celiskili_etiket_normalize": {
+   "grup": 0,
+   "satir": 0,
+   "ornek": []
+  },
+  "celiskili_etiket_maske": {
+   "grup": 5,
+   "satir": 112,
+   "ornek": [
+    [
+     "<N> m yüksel",
+     {
+      "irtifaya_cik:::metre": 2,
+      "yuksel:::metre": 20
+     }
+    ],
+    [
+     "şimdi <N> m alçal",
+     {
+      "alcal:::metre": 13,
+      "irtifaya_cik:::metre": 1
+     }
+    ],
+    [
+     "yüksel <N> m",
+     {
+      "yuksel:::metre": 30,
+      "alcal:::metre": 1
+     }
+    ],
+    [
+     "<N> m yükseğe çık",
+     {
+      "yuksel:::metre": 11,
+      "irtifaya_cik:::metre": 6
+     }
+    ],
+    [
+     "<N> m in",
+     {
+      "irtifaya_cik:::metre": 1,
+      "alcal:::metre": 27
+     }
+    ]
+   ]
+  },
+  "cok_adim": {
+   "satir": 19047,
+   "benzersiz_dizi": 6942
+  },
+  "sizinti": {
+   "1_ham": {
+    "train∩val": 0,
+    "train∩test": 0,
+    "val∩test": 0
+   },
+   "2_normalize": {
+    "train∩val": 0,
+    "train∩test": 0,
+    "val∩test": 0
+   },
+   "3_maske": {
+    "train∩val": 10,
+    "train∩test": 19,
+    "val∩test": 1
+   },
+   "4_aile": {
+    "train∩val": 42,
+    "train∩test": 49,
+    "val∩test": 10
+   },
+   "8_yakin_kopya": {
+    "train∩val": 45,
+    "train∩test": 53,
+    "val∩test": 9
+   },
+   "5_parent_id": {
+    "train": 0,
+    "val": 0,
+    "test": 0
+   },
+   "6_kardes": {
+    "farkli_bolumde_kardes_grubu": 0
+   },
+   "7_yer_adi_kanonik": {
+    "train∩val": 1,
+    "train∩test": 0,
+    "val∩test": 0
+   },
+   "7_yer_adi_grup": {
+    "train∩val": 2,
+    "train∩test": 5,
+    "val∩test": 2
+   },
+   "9_komut_dizisi": {
+    "val": {
+     "cok_adimli": 1545,
+     "trainde_gorulmemis_dizi_satiri": 547,
+     "gorulmemis_oran": 0.354,
+     "benzersiz_dizi": 904,
+     "trainde_olmayan_benzersiz_dizi": 454
+    },
+    "test": {
+     "cok_adimli": 1934,
+     "trainde_gorulmemis_dizi_satiri": 705,
+     "gorulmemis_oran": 0.3645,
+     "benzersiz_dizi": 1096,
+     "trainde_olmayan_benzersiz_dizi": 571
+    }
+   },
+   "10_el_yazisi": {
+    "train": 0,
+    "val": 0,
+    "test": 0
+   }
+  },
+  "sizinti_ornek": {
+   "1_ham": [],
+   "2_normalize": [],
+   "3_maske": [
+    "<N> m",
+    "<N> m batıya doğru uç",
+    "<N> m batıya git",
+    "<N> m doğuya doğru uç",
+    "<N> m doğuya git"
+   ],
+   "4_aile": [
+    "",
+    "<N> m",
+    "<N> m <YON>",
+    "<N> m <YON> dogru ilerle",
+    "<N> m <YON> dogru uc"
+   ],
+   "8_yakin_kopya": [
+    "",
+    "<N> m",
+    "<N> m <YON>",
+    "<N> m <YON> dogru ilerle",
+    "<N> m <YON> dogru uc"
+   ],
+   "7_yer_adi_grup": [
+    "ankara sehir hastanesi",
+    "bornova",
+    "cebeci",
+    "kampus",
+    "merkez camii"
+   ]
+  }
+ },
+ "uretim": {
+  "atilan": {
+   "faz6_1: tekrar": 6041,
+   "gurultu: guvenli kopya uretilemedi": 893,
+   "sizinti [4 sablon ailesi] faz5": 251,
+   "sizinti [4/8 aile-yakin kopya] faz6_1": 184,
+   "sizinti [4/8 aile-yakin kopya] faz5": 123,
+   "faz6_1: elle yazilmis test setinde var": 103,
+   "faz6_1: sayi cumlede yok": 46,
+   "sizinti [3 maske] faz5": 46,
+   "faz6_1: baska bolumde var": 42,
+   "faz5: tekrar": 27,
+   "faz5: baska bolumde var": 22,
+   "faz5 anlam [ek]: komut kaniti yok: irtifaya_cik": 13,
+   "faz5 anlam [ek]: komut kaniti yok: kalk": 6,
+   "sizinti [3 maske] faz6_1": 6,
+   "faz5 anlam [ek]: dur politikasi (kanit yok ya da yalniz bekle)": 4,
+   "faz5 anlam [ek]: komut kaniti yok: eve_don": 3,
+   "faz5 anlam [ek]: komut kaniti yok: alcal": 3,
+   "faz5 anlam [cesitleme]: dur politikasi (kanit yok ya da yalniz bekle)": 2,
+   "faz5 anlam [ek]: yon kaniti yok: git_yon.geri": 2,
+   "faz5 anlam [ek]: komut kaniti yok: yakin_yere_git": 2,
+   "faz5 anlam [ek]: yon kaniti yok: don.sag": 2,
+   "faz5 anlam [ek]: yon kaniti yok: git_yon.guney": 2,
+   "faz6_1: etikette olmayan sayi": 2,
+   "faz5 anlam [ek]: yon kaniti yok: git_yon.ileri": 1,
+   "faz5 anlam [ek]: yan cumle hizasi: yuksel 86": 1,
+   "faz5 anlam [ek]: komut kaniti yok: bekle": 1,
+   "faz5 anlam [ek]: yan cumle hizasi: irtifaya_cik 80": 1,
+   "faz5 anlam [ek]: goreli etiket ama mutlak ifade (m'ye)": 1,
+   "faz5 anlam [ek]: yan cumle hizasi: irtifaya_cik 15": 1,
+   "faz5 anlam [ek]: yan cumle hizasi: yuksel 146": 1,
+   "faz5 anlam [ek]: komut kaniti yok: in": 1
+  },
+  "atilan_ornek": {
+   "faz5 anlam [cesitleme]: dur politikasi (kanit yok ya da yalniz bekle)": [
+    {
+     "girdi": "bazı geç hadi",
+     "ham": "bazı geç hadi",
+     "etiket": [
+      {
+       "komut": "dur"
+      }
+     ],
+     "kaynak": "cesitleme"
+    },
+    {
+     "girdi": "bazı geç artık",
+     "ham": "bazı geç artık",
+     "etiket": [
+      {
+       "komut": "dur"
+      }
+     ],
+     "kaynak": "cesitleme"
+    }
+   ],
+   "faz5 anlam [ek]: komut kaniti yok: irtifaya_cik": [
+    {
+     "girdi": "126 m yüksel",
+     "ham": "126 metre yüksel.",
+     "etiket": [
+      {
+       "komut": "irtifaya_cik",
+       "metre": 126
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "hızını 10 m saniye yap ardından 120 m alçal",
+     "ham": "Hızını 10 metre saniye yap. Ardından 120 metre alçal.",
+     "etiket": [
+      {
+       "komut": "hiz_ayarla",
+       "mps": 10
+      },
+      {
+       "komut": "irtifaya_cik",
+       "metre": 120
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "29 m yüksek diye çık",
+     "ham": "29 metre yüksek diye çık.",
+     "etiket": [
+      {
+       "komut": "irtifaya_cik",
+       "metre": 29
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "80 m alçadır mısın lütfen ardından 40 m alçal ardından kuzey önünde 75 m ilerle",
+     "ham": "80 metre alçadır mısın? Lütfen ardından 40 metre alçal ardından kuzey önünde 75 metre ilerle.",
+     "etiket": [
+      {
+       "komut": "alcal",
+       "metre": 80
+      },
+      {
+       "komut": "irtifaya_cik",
+       "metre": 40
+      },
+      {
+       "komut": "git_yon",
+       "yon": "kuzey",
+       "metre": 75
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: yon kaniti yok: git_yon.ileri": [
+    {
+     "girdi": "ilarleyileri 579 m",
+     "ham": "İlarleyileri 579 metre.",
+     "etiket": [
+      {
+       "komut": "git_yon",
+       "yon": "ileri",
+       "metre": 579
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: yan cumle hizasi: yuksel 86": [
+    {
+     "girdi": "86 m'ye kadar yükselir misin sonrasında doğu tarafına doğru 40 m git",
+     "ham": "86 metreye kadar yükselir misin? Sonrasında doğu tarafına doğru 40 metre git.",
+     "etiket": [
+      {
+       "komut": "yuksel",
+       "metre": 86
+      },
+      {
+       "komut": "git_yon",
+       "yon": "dogu",
+       "metre": 40
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: yon kaniti yok: git_yon.geri": [
+    {
+     "girdi": "30 m git",
+     "ham": "30 metre git.",
+     "etiket": [
+      {
+       "komut": "git_yon",
+       "yon": "geri",
+       "metre": 30
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "yere 30 m git",
+     "ham": "Yere 30 metre git.",
+     "etiket": [
+      {
+       "komut": "git_yon",
+       "yon": "geri",
+       "metre": 30
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: dur politikasi (kanit yok ya da yalniz bekle)": [
+    {
+     "girdi": "tamam bekle",
+     "ham": "Tamam bekle.",
+     "etiket": [
+      {
+       "komut": "dur"
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "hemen kapırdama",
+     "ham": "Hemen kapırdama.",
+     "etiket": [
+      {
+       "komut": "dur"
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "bak haber yap",
+     "ham": "Bak, haber yap.",
+     "etiket": [
+      {
+       "komut": "dur"
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "hemen ipta",
+     "ham": "Hemen ipta.",
+     "etiket": [
+      {
+       "komut": "dur"
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: komut kaniti yok: eve_don": [
+    {
+     "girdi": "kuzeye doğru 15 m git sonra gel lin yere geri dön ardından burnunu 60 ° çevir",
+     "ham": "Kuzeye doğru 15 metre git. Sonra gel. Lin yere geri dön. Ardından burnunu 60 derece çevir.",
+     "etiket": [
+      {
+       "komut": "git_yon",
+       "yon": "kuzey",
+       "metre": 15
+      },
+      {
+       "komut": "eve_don"
+      },
+      {
+       "komut": "don",
+       "yon": "sag",
+       "derece": 60
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "yüksel geri dön",
+     "ham": "Yüksel geri dön.",
+     "etiket": [
+      {
+       "komut": "eve_don"
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "geri dön ve weg git",
+     "ham": "Geri dön. Ve weg git.",
+     "etiket": [
+      {
+       "komut": "eve_don"
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: komut kaniti yok: bekle": [
+    {
+     "girdi": "45 saniye hıvar yap",
+     "ham": "45 saniye hıvar yap.",
+     "etiket": [
+      {
+       "komut": "bekle",
+       "saniye": 45
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: yan cumle hizasi: irtifaya_cik 80": [
+    {
+     "girdi": "10 m'ye kadar kalkış yap sonra ilk 80 m olacak şekilde ayarla",
+     "ham": "10 metreye kadar kalkış yap sonra ilk 80 metre olacak şekilde ayarla.",
+     "etiket": [
+      {
+       "komut": "kalk",
+       "irtifa_m": 10
+      },
+      {
+       "komut": "irtifaya_cik",
+       "metre": 80
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: komut kaniti yok: yakin_yere_git": [
+    {
+     "girdi": "en yakın ita yiyiz taslumla doğru uç",
+     "ham": "En yakın ita, yiyiz. Taslumla doğru uç.",
+     "etiket": [
+      {
+       "komut": "yakin_yere_git",
+       "tur": "itfaiye"
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "en yakın itveye stasyonuna git",
+     "ham": "En yakın İtveye stasyonuna git.",
+     "etiket": [
+      {
+       "komut": "yakin_yere_git",
+       "tur": "itfaiye"
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: komut kaniti yok: kalk": [
+    {
+     "girdi": "60 m yüksel havala",
+     "ham": "60 metre yüksel. Havala.",
+     "etiket": [
+      {
+       "komut": "kalk",
+       "irtifa_m": 60
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "şimdi tamam şimdi havalar",
+     "ham": "Şimdi tamam. Şimdi havalar.",
+     "etiket": [
+      {
+       "komut": "kalk"
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "139 m düş arkasından ileri 428 m sonra tamam şimdi havalar",
+     "ham": "139 metre, düş arkasından ileri 428 metre sonra tamam şimdi havalar.",
+     "etiket": [
+      {
+       "komut": "alcal",
+       "metre": 139
+      },
+      {
+       "komut": "git_yon",
+       "yon": "ileri",
+       "metre": 428
+      },
+      {
+       "komut": "kalk"
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "şey tamam şimdi havalar",
+     "ham": "Şey tamam şimdi havalar.",
+     "etiket": [
+      {
+       "komut": "kalk"
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: goreli etiket ama mutlak ifade (m'ye)": [
+    {
+     "girdi": "400 m'ye kadar alçaların mısın",
+     "ham": "400 metreye kadar alçaların mısın?",
+     "etiket": [
+      {
+       "komut": "alcal",
+       "metre": 400
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: yan cumle hizasi: irtifaya_cik 15": [
+    {
+     "girdi": "şimdi 15 m alçal ve irtifanı 10 m yükselt arkasından geldiğin yere dön",
+     "ham": "Şimdi 15 metre alçal ve irtifanı 10 metre yükselt. Arkasından geldiğin yere dön.",
+     "etiket": [
+      {
+       "komut": "irtifaya_cik",
+       "metre": 15
+      },
+      {
+       "komut": "yuksel",
+       "metre": 10
+      },
+      {
+       "komut": "eve_don"
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: yan cumle hizasi: yuksel 146": [
+    {
+     "girdi": "en yakın markete gidip 146 m'ye yukarıya çık",
+     "ham": "En yakın markete gidip 146 metreye yukarıya çık.",
+     "etiket": [
+      {
+       "komut": "yakin_yere_git",
+       "tur": "market"
+      },
+      {
+       "komut": "yuksel",
+       "metre": 146
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: yon kaniti yok: don.sag": [
+    {
+     "girdi": "kalkış yapıp sayöhüne 96 ° dön",
+     "ham": "Kalkış yapıp, sayöhüne 96 derece dön.",
+     "etiket": [
+      {
+       "komut": "kalk"
+      },
+      {
+       "komut": "don",
+       "yon": "sag",
+       "derece": 96
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "10 ° saat çevri",
+     "ham": "10 derece saat çevri.",
+     "etiket": [
+      {
+       "komut": "don",
+       "yon": "sag",
+       "derece": 10
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: komut kaniti yok: alcal": [
+    {
+     "girdi": "yüksel 287 m",
+     "ham": "Yüksel. 287 metre.",
+     "etiket": [
+      {
+       "komut": "alcal",
+       "metre": 287
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "kalktığın yeri dön sonra 100 m aşığı insana",
+     "ham": "Kalktığın yeri dön sonra 100 metre aşığı insana.",
+     "etiket": [
+      {
+       "komut": "eve_don"
+      },
+      {
+       "komut": "alcal",
+       "metre": 100
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "ya şey bir 30 m alçasana",
+     "ham": "Ya şey bir 30 metre alçasana.",
+     "etiket": [
+      {
+       "komut": "alcal",
+       "metre": 30
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: yon kaniti yok: git_yon.guney": [
+    {
+     "girdi": "büneği yönünde 80 m uç",
+     "ham": "Büneği yönünde 80 metre uç.",
+     "etiket": [
+      {
+       "komut": "git_yon",
+       "yon": "guney",
+       "metre": 80
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "büneye 40 m",
+     "ham": "Büneye 40 metre.",
+     "etiket": [
+      {
+       "komut": "git_yon",
+       "yon": "guney",
+       "metre": 40
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5 anlam [ek]: komut kaniti yok: in": [
+    {
+     "girdi": "hadi hadi",
+     "ham": "Hadi. Hadi.",
+     "etiket": [
+      {
+       "komut": "in"
+      }
+     ],
+     "kaynak": "ek"
+    }
+   ],
+   "faz5: tekrar": [
+    {
+     "girdi": "irtifanı 97 m'ye ayarla",
+     "ham": "irtifanı doksan yedi metreye ayarla",
+     "etiket": [
+      {
+       "komut": "irtifaya_cik",
+       "metre": 97
+      }
+     ],
+     "kaynak": "sablon"
+    },
+    {
+     "girdi": "irtifanı 20 m'ye ayarla arkasından eve git ve enlem 36.9014 boylam 32.882236",
+     "ham": "İrtifanı yirmi metreye ayarla arkasından eve git ve enlem 36.9014 boylam 32.882236.",
+     "etiket": [
+      {
+       "komut": "irtifaya_cik",
+       "metre": 20
+      },
+      {
+       "komut": "eve_don"
+      },
+      {
+       "komut": "git_koordinat",
+       "enlem": 36.9014,
+       "boylam": 32.882236
+      }
+     ],
+     "kaynak": "cok_adim"
+    },
+    {
+     "girdi": "irtifanı 50 m düşür",
+     "ham": "İrtifanı 50 meter düşür.",
+     "etiket": [
+      {
+       "komut": "alcal",
+       "metre": 50
+      }
+     ],
+     "kaynak": "sablon"
+    },
+    {
+     "girdi": "irtifayı 87 m'ye düşür",
+     "ham": "İrtifayı seksen yedi meteye düşür.",
+     "etiket": [
+      {
+       "komut": "irtifaya_cik",
+       "metre": 87
+      }
+     ],
+     "kaynak": "sablon"
+    }
+   ],
+   "faz6_1: tekrar": [
+    {
+     "girdi": "ilerle 3.5 m kadar",
+     "ham": "ilerle 3.5 metre kadar",
+     "etiket": [
+      {
+       "komut": "git_yon",
+       "yon": "ileri",
+       "metre": 3.5
+      }
+     ],
+     "kaynak": "tek_hareket"
+    },
+    {
+     "girdi": "ilerle 10 m kadar",
+     "ham": "ilerle 10 metre kadar",
+     "etiket": [
+      {
+       "komut": "git_yon",
+       "yon": "ileri",
+       "metre": 10
+      }
+     ],
+     "kaynak": "tek_hareket"
+    },
+    {
+     "girdi": "sağ tarafına 150 m ilerle",
+     "ham": "sağ tarafına 150 metre ilerle",
+     "etiket": [
+      {
+       "komut": "git_yon",
+       "yon": "sag",
+       "metre": 150
+      }
+     ],
+     "kaynak": "tek_hareket"
+    },
+    {
+     "girdi": "burnunun yönünde 150 m git",
+     "ham": "burnunun yönünde 150 metre git",
+     "etiket": [
+      {
+       "komut": "git_yon",
+       "yon": "ileri",
+       "metre": 150
+      }
+     ],
+     "kaynak": "tek_hareket"
+    }
+   ],
+   "faz6_1: elle yazilmis test setinde var": [
+    {
+     "girdi": "80 m'ye çık",
+     "ham": "80 metreye çık",
+     "etiket": [
+      {
+       "komut": "irtifaya_cik",
+       "metre": 80
+      }
+     ],
+     "kaynak": "tek_irtifaya_cik"
+    },
+    {
+     "girdi": "10 m yüksel",
+     "ham": "10 metre yüksel",
+     "etiket": [
+      {
+       "komut": "yuksel",
+       "metre": 10
+      }
+     ],
+     "kaynak": "tek_yuksel"
+    },
+    {
+     "girdi": "100 m yüksel",
+     "ham": "yüz metre yüksel",
+     "etiket": [
+      {
+       "komut": "yuksel",
+       "metre": 100
+      }
+     ],
+     "kaynak": "tek_yuksel"
+    },
+    {
+     "girdi": "irtifayı 30 m'ye düşür",
+     "ham": "irtifayı otuz metreye düşür",
+     "etiket": [
+      {
+       "komut": "irtifaya_cik",
+       "metre": 30
+      }
+     ],
+     "kaynak": "tek_irtifaya_cik"
+    }
+   ],
+   "faz5: baska bolumde var": [
+    {
+     "girdi": "° dön",
+     "ham": "derece dön",
+     "etiket": [
+      {
+       "komut": "bilinmiyor"
+      }
+     ],
+     "kaynak": "negatif:eksik"
+    },
+    {
+     "girdi": "150 saniye boyunca bekle",
+     "ham": "2.5 dakika boyunca bekle",
+     "etiket": [
+      {
+       "komut": "bekle",
+       "saniye": 150
+      }
+     ],
+     "kaynak": "sablon"
+    },
+    {
+     "girdi": "yere kon",
+     "ham": "yere kon",
+     "etiket": [
+      {
+       "komut": "in"
+      }
+     ],
+     "kaynak": "sablon"
+    },
+    {
+     "girdi": "eee 75 m yüksel",
+     "ham": "eee 75 metre yüksel",
+     "etiket": [
+      {
+       "komut": "yuksel",
+       "metre": 75
+      }
+     ],
+     "kaynak": "cesitleme"
+    }
+   ],
+   "faz6_1: sayi cumlede yok": [
+    {
+     "girdi": "saatte 50 kilometreyle git",
+     "ham": "saatte 50 kilometreyle git",
+     "etiket": [
+      {
+       "komut": "hiz_ayarla",
+       "mps": 13.89
+      }
+     ],
+     "kaynak": "tek_hiz_ayarla"
+    },
+    {
+     "girdi": "saatte 36 kilometreyle git",
+     "ham": "saatte otuz altı kilometreyle git",
+     "etiket": [
+      {
+       "komut": "hiz_ayarla",
+       "mps": 10.0
+      }
+     ],
+     "kaynak": "tek_hiz_ayarla"
+    },
+    {
+     "girdi": "saatte 10 kilometreyle git",
+     "ham": "saatte 10 kilometreyle git",
+     "etiket": [
+      {
+       "komut": "hiz_ayarla",
+       "mps": 2.78
+      }
+     ],
+     "kaynak": "tek_hiz_ayarla"
+    },
+    {
+     "girdi": "saatte 50 kilometreyle git",
+     "ham": "saatte elli kilometreyle git",
+     "etiket": [
+      {
+       "komut": "hiz_ayarla",
+       "mps": 13.89
+      }
+     ],
+     "kaynak": "tek_hiz_ayarla"
+    }
+   ],
+   "faz6_1: etikette olmayan sayi": [
+    {
+     "girdi": "15 m yükselip sağ tarafa 326 m kay saatte 54 kilometreyle git daha sonra bana en yakın oyun parkına uç sonrasında 1000 m yukarı çıkar mısın",
+     "ham": "on beş metre yükselip sağ tarafa 326 metre kay, saatte 54 kilometreyle git daha sonra bana en yakın oyun parkına uç sonrasında bin metre yukarı çıkar mısın",
+     "etiket": [
+      {
+       "komut": "yuksel",
+       "metre": 15
+      },
+      {
+       "komut": "git_yon",
+       "yon": "sag",
+       "metre": 326
+      },
+      {
+       "komut": "hiz_ayarla",
+       "mps": 15.0
+      },
+      {
+       "komut": "yakin_yere_git",
+       "tur": "park"
+      },
+      {
+       "komut": "yuksel",
+       "metre": 1000
+      }
+     ],
+     "kaynak": "zincir_genel"
+    },
+    {
+     "girdi": "sola 15 ° dönüp saatte 54 kilometreyle git ve ardından 1000 m düz uç",
+     "ham": "sola on beş derece dönüp saatte elli dört kilometreyle git ve ardından bin metre düz uç",
+     "etiket": [
+      {
+       "komut": "don",
+       "yon": "sol",
+       "derece": 15
+      },
+      {
+       "komut": "hiz_ayarla",
+       "mps": 15.0
+      },
+      {
+       "komut": "git_yon",
+       "yon": "ileri",
+       "metre": 1000
+      }
+     ],
+     "kaynak": "zincir_genel"
+    }
+   ],
+   "faz6_1: baska bolumde var": [
+    {
+     "girdi": "bekle bakalım",
+     "ham": "bekle bakalım",
+     "etiket": [
+      {
+       "komut": "bilinmiyor"
+      }
+     ],
+     "kaynak": "negatif:eksik"
+    },
+    {
+     "girdi": "bekle lütfen",
+     "ham": "bekle lütfen",
+     "etiket": [
+      {
+       "komut": "bilinmiyor"
+      }
+     ],
+     "kaynak": "negatif:eksik"
+    },
+    {
+     "girdi": "tamam şimdi geri 5 m git",
+     "ham": "tamam şimdi geri 5 metre git",
+     "etiket": [
+      {
+       "komut": "git_yon",
+       "yon": "geri",
+       "metre": 5
+      }
+     ],
+     "kaynak": "tek_hareket"
+    },
+    {
+     "girdi": "hadi 15 m aşağı in",
+     "ham": "hadi on beş metre aşağı in",
+     "etiket": [
+      {
+       "komut": "alcal",
+       "metre": 15
+      }
+     ],
+     "kaynak": "tek_alcal"
+    }
+   ],
+   "sizinti [4 sablon ailesi] faz5": [
+    {
+     "girdi": "batıya 15 m uçup enlemi 39.4309 boylamı 38.71907 olan yere git lütfen 250 m yüksel",
+     "ham": "batıya on beş metre uçup enlemi 39.4309 boylamı 38.71907 olan yere git lütfen iki yüz elli metre yüksel",
+     "etiket": [
+      {
+       "komut": "git_yon",
+       "yon": "bati",
+       "metre": 15
+      },
+      {
+       "komut": "git_koordinat",
+       "enlem": 39.4309,
+       "boylam": 38.71907
+      },
+      {
+       "komut": "yuksel",
+       "metre": 250
+      }
+     ],
+     "kaynak": "cok_adim"
+    },
+    {
+     "girdi": "300 saniye boyunca bekle",
+     "ham": "beş dakika boyunca bekle",
+     "etiket": [
+      {
+       "komut": "bekle",
+       "saniye": 300
+      }
+     ],
+     "kaynak": "sablon"
+    },
+    {
+     "girdi": "önce lütfen iniş yap sonra hızını saniyede 10 m'ye ayarla",
+     "ham": "önce lütfen iniş yap sonra hızını saniyede 10 metreye ayarla",
+     "etiket": [
+      {
+       "komut": "in"
+      },
+      {
+       "komut": "hiz_ayarla",
+       "mps": 10
+      }
+     ],
+     "kaynak": "cok_adim"
+    },
+    {
+     "girdi": "önce olduğun yere in sonra lütfen iniş yap",
+     "ham": "önce olduğun yere in sonra lütfen iniş yap",
+     "etiket": [
+      {
+       "komut": "in"
+      },
+      {
+       "komut": "in"
+      }
+     ],
+     "kaynak": "cok_adim"
+    }
+   ],
+   "sizinti [3 maske] faz5": [
+    {
+     "girdi": "50 lira verdim",
+     "ham": "elli lira verdim",
+     "etiket": [
+      {
+       "komut": "bilinmiyor"
+      }
+     ],
+     "kaynak": "negatif:sohbet"
+    },
+    {
+     "girdi": "hadi 500 m yüksel",
+     "ham": "Hadi 500 metre yüksel.",
+     "etiket": [
+      {
+       "komut": "yuksel",
+       "metre": 500
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "pekala 100 m",
+     "ham": "pekala yüz metre",
+     "etiket": [
+      {
+       "komut": "bilinmiyor"
+      }
+     ],
+     "kaynak": "negatif:ek"
+    },
+    {
+     "girdi": "şey 50 lira verdim",
+     "ham": "şey elli lira verdim",
+     "etiket": [
+      {
+       "komut": "bilinmiyor"
+      }
+     ],
+     "kaynak": "negatif:sohbet"
+    }
+   ],
+   "sizinti [3 maske] faz6_1": [
+    {
+     "girdi": "hacı bayram camii'ne bir uç hadi",
+     "ham": "hacı bayram camii'ne bir uç hadi",
+     "etiket": [
+      {
+       "komut": "yere_git",
+       "ad": "hacı bayram camii"
+      }
+     ],
+     "kaynak": "tek_yere_git"
+    },
+    {
+     "girdi": "sonra 20",
+     "ham": "sonra 20",
+     "etiket": [
+      {
+       "komut": "bilinmiyor"
+      }
+     ],
+     "kaynak": "negatif:yarim"
+    },
+    {
+     "girdi": "30 hadi",
+     "ham": "otuz hadi",
+     "etiket": [
+      {
+       "komut": "bilinmiyor"
+      }
+     ],
+     "kaynak": "negatif:yarim"
+    },
+    {
+     "girdi": "tamam drone 30",
+     "ham": "tamam drone otuz",
+     "etiket": [
+      {
+       "komut": "bilinmiyor"
+      }
+     ],
+     "kaynak": "negatif:yarim"
+    }
+   ],
+   "sizinti [4/8 aile-yakin kopya] faz5": [
+    {
+     "girdi": "60 m daha yüksel",
+     "ham": "60 metre daha yüksel.",
+     "etiket": [
+      {
+       "komut": "yuksel",
+       "metre": 60
+      }
+     ],
+     "kaynak": "ek"
+    },
+    {
+     "girdi": "bir 70 m daha yüksel bakalım",
+     "ham": "bir yetmiş metre daha yüksel bakalım",
+     "etiket": [
+      {
+       "komut": "yuksel",
+       "metre": 70
+      }
+     ],
+     "kaynak": "cesitleme"
+    },
+    {
+     "girdi": "300 m daha yüksel",
+     "ham": "üç yüz metre daha yüksel",
+     "etiket": [
+      {
+       "komut": "yuksel",
+       "metre": 300
+      }
+     ],
+     "kaynak": "sablon"
+    },
+    {
+     "girdi": "570 m daha yüksel",
+     "ham": "570 metre daha yüksel",
+     "etiket": [
+      {
+       "komut": "yuksel",
+       "metre": 570
+      }
+     ],
+     "kaynak": "sablon"
+    }
+   ],
+   "sizinti [4/8 aile-yakin kopya] faz6_1": [
+    {
+     "girdi": "bir 1.5 m daha yüksel bakalım",
+     "ham": "bir bir buçuk metre daha yüksel bakalım",
+     "etiket": [
+      {
+       "komut": "yuksel",
+       "metre": 1.5
+      }
+     ],
+     "kaynak": "tek_yuksel"
+    },
+    {
+     "girdi": "bir 40 m daha yüksel bakalım",
+     "ham": "bir 40 metre daha yüksel bakalım",
+     "etiket": [
+      {
+       "komut": "yuksel",
+       "metre": 40
+      }
+     ],
+     "kaynak": "tek_yuksel"
+    },
+    {
+     "girdi": "170 m daha yüksel",
+     "ham": "170 metre daha yüksel",
+     "etiket": [
+      {
+       "komut": "yuksel",
+       "metre": 170
+      }
+     ],
+     "kaynak": "tek_yuksel"
+    },
+    {
+     "girdi": "3.5 m daha yüksel",
+     "ham": "üç buçuk metre daha yüksel",
+     "etiket": [
+      {
+       "komut": "yuksel",
+       "metre": 3.5
+      }
+     ],
+     "kaynak": "tek_yuksel"
+    }
+   ]
+  },
+  "faz5_duzeltilen": {
+   "kalk_cik": 17,
+   "buyuk_i": 40,
+   "normalize": 85,
+   "bekle_dur": 6,
+   "yonelme": 39
+  },
+  "sablon_bolme": {
+   "sablon": 787,
+   "aile": 614,
+   "faz4_bolumu_degisen_sablon": 19,
+   "cok_uyeli_aile": 100
+  },
+  "yer_bolme": {
+   "yer_adi": 465,
+   "yer_grubu": 447,
+   "cok_uyeli_grup": 9,
+   "faz5_bolumu_degisen_ad": 0
+  }
+ },
+ "evaluation_sets": {
+  "madde": {
+   "test_negation": 36,
+   "test_correction": 25,
+   "test_contradiction": 20,
+   "test_safety": 29,
+   "test_unseen_chain": 20,
+   "test_numeric": 24,
+   "test_hard_negative": 35,
+   "test_stt_noise": 29
+  },
+  "egitimle_cakisip_cikan": [
+   [
+    "test_numeric",
+    "250 m ileri git"
+   ],
+   [
+    "test_numeric",
+    "45 ° sola dön"
+   ],
+   [
+    "test_numeric",
+    "180 ° sola dön"
+   ],
+   [
+    "test_stt_noise",
+    "30 m kadar ilerli"
+   ]
+  ],
+  "sorunlu": [],
+  "acil_tutarsiz": 0,
+  "acil_tutarsiz_ornek": [],
+  "kaynak": "elle_yazilmis_bagimsiz_sentetik",
+  "yazar": "Claude (model) - insan verisi degil"
+ },
+ "kabul": {
+  "gecersiz_jsonl": {
+   "deger": 0,
+   "gecti": true
+  },
+  "cevap_json_ve_sema_hatasi": {
+   "deger": 0,
+   "gecti": true
+  },
+  "bolum_ici_tekrar": {
+   "deger": 0,
+   "gecti": true
+  },
+  "celiskili_etiket_normalize": {
+   "deger": 0,
+   "gecti": true
+  },
+  "celiskili_etiket_maske": {
+   "deger": 0,
+   "gecti": true
+  },
+  "meta_uyumsuz": {
+   "deger": 0,
+   "gecti": true
+  },
+  "sizinti_toplam_seviye_1_8_10": {
+   "deger": 0,
+   "gecti": true
+  },
+  "anlam_kapisi_hatasi": {
+   "deger": 0,
+   "gecti": true
+  },
+  "yeni_zincirde_fiziksel_supheli": {
+   "deger": 0,
+   "gecti": true
+  },
+  "canli_koruma_reddi": {
+   "deger": 0,
+   "gecti": true
+  },
+  "eval_acil_yol_tutarsiz": {
+   "deger": 0,
+   "gecti": true
+  },
+  "eval_madde_sorunu": {
+   "deger": 0,
+   "gecti": true
+  },
+  "negatif_orani_train": {
+   "deger": 0.199,
+   "gecti": true
+  },
+  "git_yon_ileri_yuzde": {
+   "deger": 32.6,
+   "gecti": true
+  },
+  "max_karakter": {
+   "deger": 199,
+   "gecti": true
+  }
+ }
+}
