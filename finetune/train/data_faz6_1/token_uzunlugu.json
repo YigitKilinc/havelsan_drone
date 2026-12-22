@@ -1,0 +1,67 @@
+{
+ "yontem": "llama.cpp /tokenize (http://127.0.0.1:8099)",
+ "sablon": "Qwen3 chat, enable_thinking=False",
+ "train": {
+  "tam_ornek": {
+   "n": 40766,
+   "p50": 68,
+   "p95": 160,
+   "p99": 179,
+   "max": 231,
+   "ortalama": 85.9
+  },
+  "cevap": {
+   "n": 40766,
+   "p50": 26,
+   "p95": 85,
+   "p99": 96,
+   "max": 125,
+   "ortalama": 37.8
+  },
+  "max_seq_length_384_asan": 0,
+  "asan_ornek": [],
+  "max_new_tokens_192_asan_cevap": 0
+ },
+ "val": {
+  "tam_ornek": {
+   "n": 4126,
+   "p50": 66,
+   "p95": 160,
+   "p99": 177,
+   "max": 232,
+   "ortalama": 84.8
+  },
+  "cevap": {
+   "n": 4126,
+   "p50": 26,
+   "p95": 83,
+   "p99": 95,
+   "max": 119,
+   "ortalama": 36.2
+  },
+  "max_seq_length_384_asan": 0,
+  "asan_ornek": [],
+  "max_new_tokens_192_asan_cevap": 0
+ },
+ "test": {
+  "tam_ornek": {
+   "n": 4993,
+   "p50": 67,
+   "p95": 165,
+   "p99": 182,
+   "max": 219,
+   "ortalama": 86.4
+  },
+  "cevap": {
+   "n": 4993,
+   "p50": 26,
+   "p95": 85,
+   "p99": 96,
+   "max": 112,
+   "ortalama": 37.4
+  },
+  "max_seq_length_384_asan": 0,
+  "asan_ornek": [],
+  "max_new_tokens_192_asan_cevap": 0
+ }
+}

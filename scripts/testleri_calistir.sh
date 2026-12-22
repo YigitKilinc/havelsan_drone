@@ -22,7 +22,8 @@ done
 calistir "mobile_bridge (telsiz koprusu)" bash -c "cd '$kok/ros2_ws/src/mobile_bridge' && PYTHONPATH=. python3 -m pytest -q $*"
 calistir "llm (calisan parser zinciri + ROS uctan uca)" bash -c "cd '$kok' && python3 -m pytest -q llm/test $*"
 calistir "web_telsiz (chrome varsa uctan uca)" bash -c "cd '$kok' && python3 -m pytest -q web_telsiz/test $*"
-calistir "finetune" bash -c "cd '$kok' && python3 -m pytest -q finetune/test $*"
+# ROS kaynaklanmışsa launch_testing pytest eklentisi finetune testlerini sessizce atlatıyor
+calistir "finetune" bash -c "cd '$kok' && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q finetune/test $*"
 calistir "map_tools" bash -c "cd '$kok/ros2_ws/src/map_tools' && python3 -m pytest -q $*"
 calistir "sahte simulasyon (ROS'suz)" bash -c "set -o pipefail; python3 '$kok/araclar/sahte_sim/sim.py' | tail -1"
 calistir "sahte simulasyon (harita)" bash -c "set -o pipefail; python3 '$kok/araclar/sahte_sim/sim_harita.py' | tail -1"

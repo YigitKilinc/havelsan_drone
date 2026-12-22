@@ -20,7 +20,8 @@ import random
 from . import cesitleme, sablonlar
 from ..ortak import FINETUNE, VERI, el_yazisi_cumleler, jsonl_oku, jsonl_yaz, normalize, sohbet_ornegi
 from .doldur import doldur
-from .harita_sablonlari import HARITA_NEGATIFLERI, YER_ADLARI, YERE_GIT_SABLONLARI, YERE_GIT_ULAC, yonelme
+from .harita_sablonlari import (HARITA_NEGATIFLERI, YER_ADLARI, YERE_GIT_SABLONLARI, YERE_GIT_ULAC, ad_gecer_mi,
+                                kesmesiz, yonelme)
 from .kontrol import ACIL_KELIMELER, _sayi_mi, sorun
 
 from command_parser.harita_komutlari import dogrula_genis  # noqa: E402 (yolu ortak ekler)
@@ -86,11 +87,12 @@ def cok_adimlar(rng, sablonlar_, adlar, bolum_sablonlari, adet):
 
 
 def stt_bicimi(rng, ornekler, oran):
-    """whisper cogu zaman kesme isaretini yazmaz: "anıtkabir'e" -> "anıtkabire" """
+    """whisper cogu zaman kesme isaretini yazmaz: "anıtkabir'e" -> "anıtkabire", "alsancak'a" -> "alsancağa" """
     kopyalar = []
     for o in ornekler:
         if "'" in o['cumle'] and rng.random() < oran:
-            kopyalar.append({**o, 'cumle': o['cumle'].replace("'", ''), 'gurultu': 'kesme'})
+            cumle = ' '.join(kesmesiz(k) for k in o['cumle'].split())
+            kopyalar.append({**o, 'cumle': cumle, 'gurultu': 'kesme'})
     return kopyalar
 
 
@@ -107,7 +109,7 @@ def harita_sorun(norm, adimlar):
     except ValueError as e:
         return f'sema: {e}'
     for a in adimlar:
-        if a['komut'] == 'yere_git' and a['ad'] not in norm:
+        if a['komut'] == 'yere_git' and not ad_gecer_mi(a['ad'], norm):
             return 'ad cumlede yok'
     digerleri = [a for a in adimlar if a['komut'] != 'yere_git']
     if digerleri:

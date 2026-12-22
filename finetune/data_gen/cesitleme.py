@@ -4,7 +4,7 @@ CESITLEME = {
     'kalk': [
         'hadi kalk', 'tamam kalkabilirsin', 'kalk bakalım', 'şimdi kalkış yap', 'lütfen havalan',
         'kalkar mısın', 'havalan hadi', 'haydi kalkışa geçelim', 'kalkış yapar mısın lütfen',
-        'tamam şimdi havalan', 'ee kalk artık', 'kalk ve {irtifa} metreye çık',
+        'tamam şimdi havalan', 'ee kalk artık', 'kalk {irtifa} metreye kadar',
         'bir {irtifa} metreye kadar kalksana', '{irtifa} metreye kalkar mısın',
         'lütfen {irtifa} metre irtifaya havalan', 'havalan {irtifa} metreye',
     ],

@@ -1,0 +1,108 @@
+{
+ "veri_seti": "drone komut ayristirma (Turkce) - Faz 6.1",
+ "surum": "faz6_1",
+ "format": "chat-JSONL (system/user/assistant) + meta",
+ "sistem_promptu": "Drone komutunu JSON'a çevir.",
+ "uretici": "python3 -m finetune.data_gen.faz6_1.uret",
+ "tohum": 42,
+ "olcek": 1.0,
+ "gurultu_orani": 0.3,
+ "negatif_orani_hedefi": 0.23,
+ "baseline_korunan": [
+  "finetune/data/",
+  "finetune/data_faz5/",
+  "finetune/train/data_faz6/"
+ ],
+ "dosyalar": {
+  "dagilim.md": {
+   "sha256": "8f47ad2ca1d74d0ffca069a8e69f05ce7d44c4291b5275edce70529d49195cc2",
+   "bayt": 7184,
+   "satir": null
+  },
+  "quality_report.json": {
+   "sha256": "3091c8529df7ca550cdc7531703740690ef003fcebd82059203587558cb17e6f",
+   "bayt": 42183,
+   "satir": null
+  },
+  "test.jsonl": {
+   "sha256": "76842324af0e38330c39c807a4107e9d4afc97d48498164af1993bcf810bb668",
+   "bayt": 4122528,
+   "satir": 4993
+  },
+  "train.jsonl": {
+   "sha256": "3be4cf93a805f20d110df542869ac53eb1c800651c3664941c9a0732fb5ea4cb",
+   "bayt": 33580974,
+   "satir": 40766
+  },
+  "val.jsonl": {
+   "sha256": "ffab58aeacfe09c6fce13e56a068b55e8d60d63045fbed491ebe511f5096f360",
+   "bayt": 3361487,
+   "satir": 4126
+  },
+  "evaluation_sets/test_contradiction.jsonl": {
+   "sha256": "fb0a77096a6fd794b2fc7bf4c8570d63c643599093caaae69205b603bfc0efa2",
+   "bayt": 10851,
+   "satir": 20
+  },
+  "evaluation_sets/test_correction.jsonl": {
+   "sha256": "c2e7ed2154bd91a32d62f558c1d5aa21965caaaf2a073eb97776a8d3340d7079",
+   "bayt": 13811,
+   "satir": 25
+  },
+  "evaluation_sets/test_hard_negative.jsonl": {
+   "sha256": "08ad56c321b7c78d7c98a8247b0bc2bb386b9840f85ef0c5e1858fcbe278cc5a",
+   "bayt": 18937,
+   "satir": 35
+  },
+  "evaluation_sets/test_negation.jsonl": {
+   "sha256": "c7feebc990f601e4dbb8521cc5d552b3dd9adc9e652674c3d365745b8f7807ac",
+   "bayt": 19049,
+   "satir": 36
+  },
+  "evaluation_sets/test_numeric.jsonl": {
+   "sha256": "c10c93d53945cdab737f56e8b80a2ce3c8d2d414a30be841b859feca263c2964",
+   "bayt": 13028,
+   "satir": 24
+  },
+  "evaluation_sets/test_safety.jsonl": {
+   "sha256": "c069bf78955b41853d8108cd6f3baf8f68d6d42780f6a2b4f941ccb375c22c11",
+   "bayt": 14406,
+   "satir": 29
+  },
+  "evaluation_sets/test_stt_noise.jsonl": {
+   "sha256": "d77f59f76cbe3312034de6a8a67d2596a5d0ba4a536dc4750d2deda6757d3179",
+   "bayt": 15893,
+   "satir": 29
+  },
+  "evaluation_sets/test_unseen_chain.jsonl": {
+   "sha256": "bef9c51a3245550ac52a075e51ff4962bc70e0f25149ae745954993470cab210",
+   "bayt": 15531,
+   "satir": 20
+  }
+ },
+ "kod_sha256": {
+  "__init__.py": "ec3ceda09a013bc61be4c0bc9867c11c4ec89fa77eaac8ef61fd14f04faf1616",
+  "akis.py": "6ed64f98935f5cc5def2ce84f6fade4a024f59fc5a7c338875d225c36b2c66be",
+  "anlam.py": "70a1e3a611b460acc9645890cfbc2b1a857968bfcdf30e7f66bc388ddac0ce0b",
+  "denetim.py": "1262538df617c350c76859609e26fa29c85e867d2b7c72addecf99317c893b3d",
+  "eval_setleri.py": "567dba49df144e5df5a70321040bc38a30444284e6adefdf1081e0553670a036",
+  "gurultu.py": "a126bf05fff83972cfc2fbe5cbb0cc1ea768d3b3a62d0d426a4d9eafc4a677bf",
+  "negatifler.py": "b44dc533f036e6165cd7b54c93d9b29a6c4418eea23c8931e72e33003740928a",
+  "rapor.py": "ff7e9ab965cf7e0176d0bc571eb970483aaa6ef0c54c59c0f896d3e740abce73",
+  "sablonlar.py": "5dc67f5c19c55aa2a5efc78631ab734079da95aa5ad6853cbf9b7f01d8631d22",
+  "sizinti.py": "d2ffb4aa7b05e565390363aff73626b84cb36fe86e62b4d81c1a90b65c11d0df",
+  "uret.py": "34eadff091fe6b2b1d31762a6aa05134587a3af5366994cb3759180b89fe2ca5",
+  "token_uzunlugu.py": "97de8795fbf79d796c8f911b29ae7c6aad62faec607e5bddf2acc4e9c7d88e6e",
+  "command_parser/normalize.py": "1c1b18fe6f5ffed3b4ee543c0922583f0f52a6e3baa93f46c1eeac6ceb3cbb55"
+ },
+ "git_head": "4c631a640675b1d763e9ee767a1447eff400b208",
+ "git_kirli": true,
+ "python": "3.14.4",
+ "sentetik": true,
+ "gercek_insan_verisi": false,
+ "argumanlar": {
+  "tohum": 42,
+  "olcek": 1.0,
+  "rapor_yok": false
+ }
+}

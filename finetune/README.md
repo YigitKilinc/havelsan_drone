@@ -233,3 +233,58 @@ Sonuç (2026-11-23, transformers fp32, şema kısıtı yok, CPU 4 çekirdek, eğ
 Eski setlerde gerileme yok. `yere_git` komutu öğrenildi; yer adını kopyalamak zayıf (birleşik adı
 kısaltma, eki yanlış kesme). Faz 4 sayıları llama.cpp + şema kısıtıyla ölçüldüğü için kıyas birebir
 değil. Ayrıntı ve hata örnekleri: NOTLAR.md, `eval/sonuclar_faz5.md`.
+
+## Faz 6 — kapsamlı veri seti ve cloud eğitimi
+
+Canlı testte `"30 metre ileri git sonra 15 metre geri gel sonra 90 derece sola dön ve 20 metre ilerle"`
+cümlesindeki son adım `geri` çıktı: Faz 5'te yönsüz `"ilerle"` kalıbı ve 4-5 adımlı zincir yoktu. Faz 6
+temizlenmiş Faz 5 verisinin tamamını ve yeni örnekleri tek sette toplar.
+
+```bash
+python3 -m finetune.data_gen.faz6.uret            # -> finetune/train/data_faz6/{train,val,test}.jsonl + dagilim.md (~15 sn)
+python3 -m finetune.data_gen.faz6.dogrula --ornek 30   # denetim + gözle bakmak için örnek
+python3 -m pytest -q finetune/test                # üretim, kalite kapıları, sızıntı, eğitim betiği
+
+# cloud GPU (Kaggle/Colab/herhangi bir CUDA makinesi): tek dosya, depo klonu gerekmez
+python3 finetune/train/egit_faz6.py --kur                     # Qwen3-0.6B
+python3 finetune/train/egit_faz6.py --model Qwen/Qwen3-1.7B   # 1.7B
+# Kaggle: finetune_kaggle/kaggle_egitim_faz6.py'yi not defterine yapıştır
+```
+
+Kod `finetune/data_gen/faz6/` altında: `sablonlar.py` (yönsüz hareket, süreli uçuş, adım hızı,
+irtifa/dönüş ayrımları, ulaçlar, bağlaçlar), `yerler.py` (~380 yeni yer adı, içinde tür kelimesi geçen özel
+adlar ayrı grup), `negatifler.py`, `gurultu.py` (Whisper/STT), `faz5_temizle.py`, `kontrol.py` (kalite
+kapıları), `uret.py`, `dogrula.py`, `rapor.py`. `data_faz5/` ve Faz 4/5 üreticileri yerinde durur.
+
+Önemli kararlar:
+- **Şema canlı parser'la aynı.** `llm/01_llm_prompt_ve_parametreler.py`'de aktif olan `git_yon {yon, saniye}`
+  (süreli uçuş) ve adım hızı `hiz` (git_yon/yuksel/alcal/irtifaya_cik) de üretilir; her satır hem
+  `dogrula_genis`'ten hem canlı `dogrula`'dan geçer. ROS `command_parser` yolu bu iki alanı henüz tanımaz.
+- **Yönsüz hareket hep `ileri`**: `"20 m ilerle"`, `"düz git"`, `"öne git"`. "Kritik zincirlerde" yönsüz adım
+  geri / sağ-sol / dünya yönü / dönüşten hemen sonra gelir (önceki yönü kopyalama ezberini kırar).
+  `"devam et"` yalnız tek adımda: zincirde önceki yönü sürdürmek de anlaşılabilir.
+- **Derecesiz `"arkana dön"` = `don sag 180`**, derecesiz `"sağa dön"` = 90. Tek başına `"bekle"`
+  (süre yok) artık `bilinmiyor` (Faz 5'te `dur`).
+- **Sızıntı yok**: test önce üretilir; Faz 4 şablonları ve Faz 5 yer adları Faz 5'teki bölümlerinde
+  kalır; yeni şablon ve yer adları da bölümlere ayrı ayrı bölünür. Denetim `dagilim.md` sonunda.
+- **normalize düzeltmeleri** (`command_parser/normalize.py`): `bina` -> `1000'a` (ünlü uyumu), `yüzde` ->
+  `100'de`, `bir beş` -> `6`, `km/h` ve `kilometre saate`, `"20 m saatte 30 km"` (mesafe + hız). Canlı zincir
+  aynı modülü kullandığı için eğitim girdisi ile kullanım girdisi aynı kalır
+  (`llm/test/test_uretim_parser.py` her Faz 6 cümlesinde bunu denetler).
+
+## Faz 6.1 — veri kalitesi ve train/serve uyumu
+
+Faz 6 verisi ve hattı denetlendi, bulunan sorunlar kök nedenlerinden düzeltildi. Ayrıntı ve tüm sayılar:
+[FAZ6_1_DATASET_REPORT.md](FAZ6_1_DATASET_REPORT.md). `data_faz6/` baseline olarak aynen durur.
+
+```bash
+python3 -m finetune.data_gen.faz6_1.uret                     # -> finetune/train/data_faz6_1/ (~80 sn, belirlenimci)
+python3 -m finetune.data_gen.faz6_1.denetim finetune/train/data_faz6   # herhangi bir dizinin kalite denetimi
+python3 -m finetune.data_gen.faz6_1.token_uzunlugu finetune/train/data_faz6_1 --llama-url http://127.0.0.1:8099
+python3 finetune/train/egit_faz6.py --veri faz6_1 --veri-dizin finetune/train/data_faz6_1   # cloud GPU
+```
+
+- Faz 6 ve 6.1 modelleri yönsüz cümleyi zaten `ileri` öğrenir: canlıda `DRONE_YONSUZ_ILERLE_YAMASI=0`
+  ile `yonsuz_ilerle_duzelt` kapatılmalı (Faz 5 modeli için açık kalır, varsayılan açık).
+- Ek çıktılar: `evaluation_sets/` (8 bağımsız, elle yazılmış set), `quality_report.json`, `manifest.json`,
+  `checksums.sha256`, `token_uzunlugu.json`.

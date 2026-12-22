@@ -42,11 +42,16 @@ def baglac_dusur(rng, cumle):
     return ' '.join(kelimeler)
 
 
+def tr_buyuk(metin):
+    """turkce buyuk harf: python'un upper()'i 'i' -> 'I' yapar, tr_kucuk sonra 'ı'ya cevirir"""
+    return metin.replace('i', 'İ').replace('ı', 'I').upper()
+
+
 def whisper_bicimi(rng, cumle):
     """whisper cumle basini buyuk yazar, sonuna nokta koyar, virgul ekler"""
     if not cumle:
         return cumle
-    cumle = cumle[0].upper() + cumle[1:]
+    cumle = tr_buyuk(cumle[0]) + cumle[1:]
     if rng.random() < 0.3:
         cumle = cumle.replace(' sonra ', ', sonra ').replace(' ardından ', ', ardından ')
     return cumle + rng.choice(['.', '.', '!', ''])
