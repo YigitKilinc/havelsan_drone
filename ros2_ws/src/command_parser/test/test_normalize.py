@@ -94,3 +94,66 @@ def test_en_az_40_ornek():
 
 def test_tr_kucuk():
     assert tr_kucuk('ISPARTA İZMİR') == 'ısparta izmir'
+
+
+# faz 6 oncesi duzeltilen normalize hatalari (egitim verisine sizmasinlar)
+@pytest.mark.parametrize('girdi, beklenen', [
+    ('bina', 'bina'),                        # 'bin'+'a' unlu uyumuna aykiri: sayi degil (1000'a degil)
+    ('binaya git', 'binaya git'),
+    ('bine çık', "1000'e çık"),
+    ('yüzde elli', 'yüzde 50'),              # yuzde oran: 100'de degil
+    ('bir beş metre yüksel', 'bir 5 m yüksel'),  # birler haneleri toplanmaz (6 degil)
+    ('beş altı metre', '5 6 m'),
+    ('yirmi otuz', '20 30'),
+    ('on beş metre', '15 m'),
+    ('yüz bir', '101'),
+    ('50 km/h ile git', '13.89 m s ile git'),
+    ('hızını kırk kilometre saate ayarla', 'hızını 11.11 m s ayarla'),
+    ('ileri 324 metre saatte 45 kilometre ile uç', 'ileri 324 m 12.5 m s ile uç'),  # mesafe + hiz
+    ('15000 metre saatte', '4.17 m s'),
+])
+def test_faz6_normalize_duzeltmeleri(girdi, beklenen):
+    assert normalize(girdi) == beklenen
+
+
+# Faz 6.1: tek basina 'yüz' surat anlaminda ("yüz tanıma") sayiya cevrilmez; sayi anlami korunur
+@pytest.mark.parametrize('girdi, beklenen', [
+    ('yüz tanıma başlat', 'yüz tanıma başlat'),
+    ('yüz tanımayı aç', 'yüz tanımayı aç'),
+    ('yüz ifadesini oku', 'yüz ifadesini oku'),
+    ('yüz metre ilerle', '100 m ilerle'),
+    ('beş yüz metre yüksel', '500 m yüksel'),
+    ('yüz elli metre git', '150 m git'),
+    ('yüz', '100'),
+])
+def test_faz6_1_yuz_tanima_sayi_degil(girdi, beklenen):
+    assert normalize(girdi) == beklenen
+
+
+# sayi/birim soyleyisleri (tam envanter: llm/test/test_sayi_birim.py)
+@pytest.mark.parametrize('girdi, beklenen', [
+    ('sıfır virgül sekiz metre geriye çekil', '0.8 m geriye çekil'),
+    ('üç virgül sıfır beş metre', '3.05 m'),
+    ('bir nokta belirle', 'bir nokta belirle'),
+    ('dört yüz santim yüksel', '4 m yüksel'),
+    ('otuz metre elli santim', '30.5 m'),
+    ('1 dakika 15 saniye doğuya uç', '75 saniye doğuya uç'),
+    ('yarım dakikalığına bekle', '30 saniyeliğine bekle'),
+    ('saniyede altı metreyle doğuya uç', '6 m s hızla doğuya uç'),
+    ('saniyede altı metre hızla uç', 'saniyede 6 m hızla uç'),  # egitimde gorulen bicim
+    ('-10 metreye in', "eksi 10 m'ye in"),
+    ('10-15 metre', '10 15 m'),
+    ('yirmi uc metre uc', '23 m uc'),
+    ('250 metre doğuya uc yüz otuz derece dön', '250 m doğuya uc 130 ° dön'),
+    ('yirmibeş metre', '25 m'),
+    ('masa 165 santim', 'masa 165 santim'),
+])
+def test_sayi_birim_soyleyisleri(girdi, beklenen):
+    assert normalize(girdi) == beklenen
+
+
+@pytest.mark.parametrize('girdi, beklenen', [
+    ('I\u0307ptal', 'iptal'), ('i\u0307ptal', 'iptal'), ('u\u0308c\u0327 metre in', '3 m in'), ('Iki metre in', '2 m in'),
+])
+def test_ayrik_unicode_harfler(girdi, beklenen):
+    assert normalize(girdi) == beklenen

@@ -45,6 +45,12 @@ _mod_fp = _modul_yukle("fast_path", "03_fast_path.py")
 fast_path_coz = _mod_fp.coz
 acil_mi = _mod_fp.acil_mi
 
+# adım 3b: parser koruması (LLM çıktısı cümleyle çelişiyor mu?)
+_koruma = _modul_yukle("koruma", "koruma.py")
+uydurma_komut = _koruma.uydurma_komut
+cok_adim = _koruma.cok_adim
+eksi_sayi = _koruma.eksi_sayi
+
 # adım 1: llm motoru
 _mod_llm = _modul_yukle("llm_motor", "01_llm_prompt_ve_parametreler.py")
 llm_ayristir = _mod_llm.llm_komut_ayristir
@@ -56,6 +62,7 @@ _YER_REHBERI_YOLU = os.path.join(
     modul_dizini, "..", "ros2_ws", "src", "mission_executor", "mission_executor", "yer_rehberi.py")
 _mod_yer = _modul_yukle("yer_rehberi", os.path.relpath(_YER_REHBERI_YOLU, modul_dizini))
 yerleri_yukle = _mod_yer.yerleri_yukle
+kayitli_ad_bul = _mod_yer.kayitli_ad_bul
 yer_komutu_coz = _mod_yer.yer_komutu_coz
 yakin_yer_komutu_coz = _mod_yer.yakin_yer_komutu_coz
 
@@ -121,6 +128,42 @@ def llm_govdesi(llm_metin: str) -> str:
     return llm_metin
 
 
+# "20 m ilerle" gibi yönsüz 'ilerle': eğitim verisinde 'ilerle' hep bir yönle birlikte geçer
+# ("batı yönünde ilerle", "70 m ileri ilerle"). Yön yazılmazsa model yönü tahmin eder ve
+# özellikle bir dönüşten sonra 'geri' üretir ("sola dön ve 20 m ilerle" -> geri 20 m).
+# Hızlı yol normalizasyonu (02, adım 9b) bunu 'ileri git' yapıyor; LLM girdisine de aynı
+# anlam, eğitimde görülen "ileri ilerle" kalıbıyla verilir.
+_ILERLE_RE = re.compile(r'\bilerle\w*')
+_YON_KELIMESI_RE = re.compile(
+    r'\b(?:ileri|geri|arka|sağ|sag|sol|kuzey|güney|guney|doğu|dogu|batı|bati|yukarı|yukari|aşağı|asagi)\w*')
+_ADIM_AYRACI_RE = re.compile(
+    r'(\b(?:sonra|önce|ve|ardından|arkasından|sonrasında|akabinde|ondan sonra|daha sonra)\b)')
+
+# Yönsüz 'ilerle' yaması YALNIZ yönsüz 'ilerle' görmemiş eski modeller (Faz 5 ve öncesi) içindir.
+# Faz 6 / 6.1 modeli "20 m ilerle" -> ileri ilişkisini doğrudan bilir; yama açıkken LLM girdisi
+# eğitimdekinden sapar ("20 m ileri ilerle": train/serve kayması).
+# Varsayılan KAPALI (Faz 6.1 modeli aktif); eski Faz 5 yedeğine dönülürse DRONE_YONSUZ_ILERLE_YAMASI=1 verilir.
+YONSUZ_ILERLE_ORTAM_DEGISKENI = "DRONE_YONSUZ_ILERLE_YAMASI"
+
+
+def yonsuz_ilerle_yamasi_acik() -> bool:
+    """ortam değişkeni '1', 'true', 'evet', 'on' ise açık; varsayılan kapalı (Faz 6.1)"""
+    deger = os.environ.get(YONSUZ_ILERLE_ORTAM_DEGISKENI, "0").strip().lower()
+    return deger not in ("0", "false", "hayir", "hayır", "off", "no", "")
+
+
+def yonsuz_ilerle_duzelt(metin: str) -> str:
+    """yön içermeyen adımdaki 'ilerle'nin önüne 'ileri' ekler"""
+    if 'ilerle' not in metin:
+        return metin
+    parcalar = _ADIM_AYRACI_RE.split(metin)
+    return ''.join(
+        p if _ADIM_AYRACI_RE.fullmatch(p) or _YON_KELIMESI_RE.search(_ILERLE_RE.sub('', p))
+        else _ILERLE_RE.sub(lambda m: 'ileri ' + m.group(0), p)
+        for p in parcalar
+    )
+
+
 def bilinmiyor_komutu_var_mi(adimlar: List[Dict[str, Any]]) -> bool:
     """eğer adımlardan herhangi biri 'bilinmiyor' ise cümle anlaşılmamış sayılır"""
     for adim in adimlar:
@@ -128,8 +171,6 @@ def bilinmiyor_komutu_var_mi(adimlar: List[Dict[str, Any]]) -> bool:
             return True
     return False
 
-
-_SAYI_RE = re.compile(r'-?\d+(?:\.\d+)?')
 
 # telefon STT (online API) / Whisper kaynaklı saf sohbet ve halüsinasyon ifadeleri:
 # tam eşleşmede LLM'e bile gitmeden anında reddedilir (acil kelimeler 2. aşamada zaten yakalanır)
@@ -144,90 +185,17 @@ _KOMUT_DISI_IFADELER = frozenset({
     "tamam", "evet", "hayır", "hayir", "peki", "olur", "anlıyorum", "anladım",
 })
 
-# sayısal olmayan / kısa komutlarda LLM'in alakasız sohbeti komuta çevirmesini önleyen kök desenleri
-_KOMUT_KOK_RE: Dict[str, re.Pattern] = {
-    "kalk": re.compile(r'\b(?:kalk\w*|havalan\w*|hava\w*|uç\w*|uc\w*|yerden\b)', re.I),
-    "in": re.compile(r'\b(?:in\w*|aşağ\w*|asag\w*|yere\b|kon\w*|alçal\w*|alcal\w*|topra\w*|zemin\w*|land\w*|teker\b)', re.I),
-    "eve_don": re.compile(r'\b(?:ev\w*|üs\w*|us\w*|başlang\w*|baslang\w*|kalkış\w*|kalkis\w*|geri\b|dön\w*|don\w*|rtl\b|ana\b|nokta\w*|merkez\w*|yuva\w*)', re.I),
-    "dur": re.compile(r'\b(?:dur\w*|bekle\w*|asılı\b|asili\b|hover\b|iptal\b|kes\w*|fren\w*|stop\b|sabit\w*|kal\w*|hareket\w*)', re.I),
-    "don": re.compile(r'\b(?:dön\w*|don\w*|sağ\w*|sag\w*|sol\w*|çevir\w*|cevir\w*|bak\w*|derece\b|yönel\w*|yonel\w*|kuzey\w*|güney\w*|doğu\w*|batı\w*)|°', re.I),
-}
-
-
-def _tr_kucuk(metin: str) -> str:
-    return metin.replace("İ", "i").replace("I", "ı").lower()
-
-
-def _sayi_cumlede_var_mi(deger: float, sayilar: List[float]) -> bool:
-    return any(abs(deger - s) < 1e-2 for s in sayilar)
-
-
-def uydurma_koordinat(metin: str, adimlar: List[Dict[str, Any]]) -> Optional[str]:
-    """llm'in ürettiği git_koordinat adımlarının enlem/boylamı cümlede yazıyor mu?"""
-    sayilar = [float(s) for s in _SAYI_RE.findall(metin)]
-    for adim in adimlar:
-        if adim.get("komut") != "git_koordinat":
-            continue
-        for alan in ("enlem", "boylam"):
-            deger = float(adim.get(alan, 0.0))
-            if not any(abs(deger - s) < 1e-6 for s in sayilar):
-                return f"LLM cümlede olmayan bir koordinat üretti ({alan}={deger}); reddedildi"
-    return None
-
-
-def uydurma_komut(metin: str, adimlar: List[Dict[str, Any]]) -> Optional[str]:
-    """llm'in ürettiği sayısal parametrelerin ve eylem köklerinin cümlede gerçekten bulunduğunu doğrular"""
-    koord_hata = uydurma_koordinat(metin, adimlar)
-    if koord_hata:
-        return koord_hata
-
-    sayilar = [float(s) for s in _SAYI_RE.findall(metin)]
-    kucuk = _tr_kucuk(metin)
-
-    for adim in adimlar:
-        k = adim.get("komut", "")
-        if k in ("yuksel", "alcal", "irtifaya_cik"):
-            deger = float(adim.get("metre", 0.0))
-            if not _sayi_cumlede_var_mi(deger, sayilar):
-                return f"LLM cümlede olmayan bir mesafe üretti ({k}.metre={deger}); reddedildi"
-        elif k == "bekle":
-            deger = float(adim.get("saniye", 0.0))
-            if not _sayi_cumlede_var_mi(deger, sayilar):
-                return f"LLM cümlede olmayan bir süre üretti (bekle.saniye={deger}); reddedildi"
-        elif k == "hiz_ayarla":
-            deger = float(adim.get("mps", adim.get("hiz", 0.0)))
-            if not _sayi_cumlede_var_mi(deger, sayilar):
-                return f"LLM cümlede olmayan bir hız üretti (hiz_ayarla={deger}); reddedildi"
-        elif k == "git_yon":
-            deger = adim.get("metre", adim.get("saniye"))
-            if deger is None or not _sayi_cumlede_var_mi(float(deger), sayilar):
-                return f"LLM cümlede olmayan bir yön miktarı üretti (git_yon={deger}); reddedildi"
-        elif k == "kalk" and ("irtifa_m" in adim or "metre" in adim):
-            deger = float(adim.get("irtifa_m", adim.get("metre")))
-            if not _sayi_cumlede_var_mi(deger, sayilar):
-                return f"LLM cümlede olmayan bir kalkış irtifası üretti (kalk={deger}); reddedildi"
-
-        kok_re = _KOMUT_KOK_RE.get(k)
-        if kok_re is not None and not kok_re.search(kucuk):
-            return f"LLM cümleyle ilgisiz komut üretti ({k}); reddedildi"
-
-        if k == "yere_git":
-            ad = _tr_kucuk(str(adim.get("ad", "")))
-            parcalar = [t for t in re.findall(r'\w+', ad) if len(t) >= 2]
-            if parcalar and not any(t[:min(3, len(t))] in kucuk for t in parcalar):
-                return f"LLM cümlede olmayan yer adı üretti (yere_git.ad={ad!r}); reddedildi"
-
-    return None
-
-
 # 4. komut çözücü sınıfı (orkestratör)
 
 class KomutCozucu:
     """tüm komut ayrıştırma boru hattını yöneten ana sınıf"""
 
     def __init__(self, llm_aktif: bool = True, hizli_yol_aktif: bool = True, onbellek_boyutu: int = 256,
-                 yer_dosyasi: Optional[str] = None):
+                 yer_dosyasi: Optional[str] = None, yonsuz_ilerle_yamasi: Optional[bool] = None):
         self.llm_aktif = llm_aktif
+        # None: ortam değişkenine bak (DRONE_YONSUZ_ILERLE_YAMASI); Faz 6/6.1 modeli için False olmalı
+        self.yonsuz_ilerle_yamasi = (yonsuz_ilerle_yamasi_acik() if yonsuz_ilerle_yamasi is None
+                                     else bool(yonsuz_ilerle_yamasi))
         self.hizli_yol_aktif = hizli_yol_aktif
         self.onbellek_boyutu = onbellek_boyutu
         # çevrimdışı yer rehberi (varsayılan: ros2_ws/src/mission_executor/config/yerler.json)
@@ -251,9 +219,8 @@ class KomutCozucu:
         """ham metni alır ve sırasıyla tüm aşamalardan geçirerek cozum nesnesi döner"""
         t_baslangic = time.perf_counter()
 
-        # 1. aşama: türkçe normalizasyon (hızlı yol biçimi ve LLM/eğitim biçimi ayrı)
+        # 1. aşama: türkçe normalizasyon (hızlı yol biçimi; LLM/eğitim biçimi 5. aşamadan önce ayrıca üretilir)
         metin = ham_metin if onceden_normalize else normalize_et(ham_metin)
-        llm_metin = metin if onceden_normalize else llm_normalize(ham_metin)
 
         if not metin or not metin.strip():
             toplam_ms = (time.perf_counter() - t_baslangic) * 1000
@@ -268,6 +235,12 @@ class KomutCozucu:
                 kaynak="acil",
                 sure_ms=toplam_ms
             )
+
+        # 2b. aşama: eksi sayı hiçbir yolda (hızlı yol, yer rehberi, LLM) komuta çevrilmez
+        eksi = eksi_sayi(metin)
+        if eksi:
+            toplam_ms = (time.perf_counter() - t_baslangic) * 1000
+            return Cozum(metin=metin, kaynak="yok", sure_ms=toplam_ms, hata=eksi)
 
         # 3. aşama: kuyruk bağlacı ayıklama ("sonra", "ardından")
         govde, kuyruga_ekle_bayragi = baglac_ayikla(metin)
@@ -302,7 +275,7 @@ class KomutCozucu:
             )
 
         # 4c. aşama: saf sohbet / STT halüsinasyon ifadesi (telefon online STT dahil)
-        if _tr_kucuk(govde).strip() in _KOMUT_DISI_IFADELER:
+        if _koruma.tr_kucuk(govde).strip() in _KOMUT_DISI_IFADELER:
             toplam_ms = (time.perf_counter() - t_baslangic) * 1000
             return Cozum(
                 metin=metin,
@@ -314,7 +287,10 @@ class KomutCozucu:
             )
 
         # LLM'e gidecek gövde: eğitim normalizasyonu + aynı bağlaç ayıklaması
+        llm_metin = metin if onceden_normalize else llm_normalize(ham_metin)
         llm_govde = llm_govdesi(llm_metin) or govde
+        if self.yonsuz_ilerle_yamasi:
+            llm_govde = yonsuz_ilerle_duzelt(llm_govde)
 
         # 5. aşama: lru önbellek (cache) kontrolü
         if llm_govde in self._onbellek:
@@ -368,10 +344,10 @@ class KomutCozucu:
                 kuyruga_ekle=kuyruga_ekle_bayragi,
                 sure_ms=toplam_ms,
                 llm_ms=dt_llm_ms,
-                hata="Anlaşılmadı (bilinmiyor)"
+                hata=cok_adim(llm_govde) or "Anlaşılmadı (bilinmiyor)"
             )
 
-        # model cümlede olmayan sayı/koordinat/komut uydurduysa reddet
+        # çıktı cümleyle çelişiyorsa bütün liste reddedilir (kısmen yürütülmez, önbelleğe yazılmaz)
         uydurma = uydurma_komut(llm_govde, ham_adimlar)
         if uydurma:
             toplam_ms = (time.perf_counter() - t_baslangic) * 1000
@@ -384,6 +360,8 @@ class KomutCozucu:
                 llm_ms=dt_llm_ms,
                 hata=uydurma
             )
+
+        ham_adimlar = [self._yer_adini_duzelt(a) for a in ham_adimlar]
 
         # başarılı adımları önbelleğe yaz
         self._onbellege_ekle(llm_govde, ham_adimlar)
@@ -411,6 +389,11 @@ class KomutCozucu:
         if tur is not None:
             return {"komut": "yakin_yere_git", "tur": tur}
         return None
+
+    def _yer_adini_duzelt(self, adim: Dict[str, Any]) -> Dict[str, Any]:
+        """modelin ekini atmadığı kayıtlı yer adını düzeltir: 'kızılaya' -> 'kızılay'"""
+        bulunan = kayitli_ad_bul(adim["ad"], self.yerler) if adim.get("komut") == "yere_git" else None
+        return {**adim, "ad": bulunan[1]} if bulunan else adim
 
     def _onbellege_ekle(self, anahtar: str, adimlar: List[Dict[str, Any]]):
         """önbelleğe yeni komut ekler, limit aşılırsa en eskiyi siler"""

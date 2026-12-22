@@ -80,9 +80,19 @@ def test_llm_bagaci_ayiklanmis_govdeyi_alir(yakala):
     assert yakala.girdiler == ['kuzeye 40 m uç']
 
 
+def _egitim_verisi():
+    """(yollar, yama_acik): en yeni veri seti. Faz 6 / 6.1 yonsuz 'ilerle'yi ogretir -> yonsuz ilerle
+    yamasi KAPALI olmali (DRONE_YONSUZ_ILERLE_YAMASI=0); Faz 5 modeli icin yama acik kalir."""
+    for surum in ('data_faz6_1', 'data_faz6'):
+        yol = os.path.join(KOK, 'finetune', 'train', surum, 'train.jsonl')
+        if os.path.exists(yol):
+            return [yol], False
+    return [os.path.join(KOK, 'finetune', 'data_faz5', ad) for ad in ('train.jsonl', 'train_harita.jsonl')], True
+
+
 def _egitim_satirlari():
-    for ad in ('train.jsonl', 'train_harita.jsonl'):
-        yol = os.path.join(KOK, 'finetune', 'data_faz5', ad)
+    yollar, _ = _egitim_verisi()
+    for yol in yollar:
         if os.path.exists(yol):
             with open(yol, encoding='utf-8') as f:
                 for satir in f:
@@ -92,8 +102,9 @@ def _egitim_satirlari():
 def test_her_egitim_cumlesinde_llm_girdisi_egitimdekiyle_ayni(monkeypatch):
     satirlar = list(_egitim_satirlari())
     if not satirlar:
-        pytest.skip('finetune/data_faz5 yok')
-    c = cozucu_mod.KomutCozucu(llm_aktif=True, hizli_yol_aktif=False, onbellek_boyutu=0)
+        pytest.skip('egitim verisi yok')
+    _, yama = _egitim_verisi()
+    c = cozucu_mod.KomutCozucu(llm_aktif=True, hizli_yol_aktif=False, onbellek_boyutu=0, yonsuz_ilerle_yamasi=yama)
     farkli, cagrilan = [], 0
     for r in satirlar:
         y = _LLMYakala()
@@ -107,6 +118,50 @@ def test_her_egitim_cumlesinde_llm_girdisi_egitimdekiyle_ayni(monkeypatch):
             farkli.append((r['meta']['ham'], y.girdiler[0], beklenen))
     assert cagrilan > len(satirlar) * 0.9
     assert farkli == [], f'{len(farkli)} cümlede LLM girdisi eğitimden farklı, ilk 5: {farkli[:5]}'
+
+
+def test_yonsuz_ilerle_yamasi_faz6_verisinde_girdiyi_bozar(monkeypatch):
+    """Faz 6/6.1 modeliyle yama ACIK birakilirsa LLM girdisi egitimdekinden sapar: bayrak bu yuzden var"""
+    _, yama = _egitim_verisi()
+    if yama:
+        pytest.skip('Faz 6 / 6.1 verisi yok')
+    y = _LLMYakala()
+    monkeypatch.setattr(cozucu_mod, 'llm_ayristir', y)
+    cozucu_mod.KomutCozucu(llm_aktif=True, hizli_yol_aktif=False, onbellek_boyutu=0,
+                           yonsuz_ilerle_yamasi=True).coz('yirmi metre ilerle')
+    assert y.girdiler == ['20 m ileri ilerle']  # egitimde '20 m ilerle' -> ileri
+
+
+@pytest.mark.parametrize('deger, acik', [(None, False), ('1', True), ('true', True), ('0', False), ('false', False), ('off', False)])
+def test_yonsuz_ilerle_yamasi_ortam_degiskeni(monkeypatch, deger, acik):
+    if deger is None:
+        monkeypatch.delenv(cozucu_mod.YONSUZ_ILERLE_ORTAM_DEGISKENI, raising=False)
+    else:
+        monkeypatch.setenv(cozucu_mod.YONSUZ_ILERLE_ORTAM_DEGISKENI, deger)
+    assert cozucu_mod.KomutCozucu(llm_aktif=False).yonsuz_ilerle_yamasi is acik
+    # acik parametre ortam degiskenini ezer
+    assert cozucu_mod.KomutCozucu(llm_aktif=False, yonsuz_ilerle_yamasi=not acik).yonsuz_ilerle_yamasi is (not acik)
+
+
+def test_yonsuz_ilerle_yamasi_kapaliyken_girdi_aynen_gider(yakala):
+    c = cozucu_mod.KomutCozucu(llm_aktif=True, hizli_yol_aktif=False, onbellek_boyutu=0, yonsuz_ilerle_yamasi=False)
+    c.coz('90 derece sola dön ve 20 metre ilerle')
+    assert yakala.girdiler == ['90 ° sola dön ve 20 m ilerle']
+
+
+# ---------------------------------------------------------------- canli koruma (uydurma_komut)
+@pytest.mark.parametrize('metin, adimlar', [
+    ('kıpırdama', [{'komut': 'dur'}]),
+    ('olduğun yerde kıpırdamadan bekle', [{'komut': 'dur'}]),
+    ('kımıldama', [{'komut': 'dur'}]),
+])
+def test_tutma_ifadeleri_canli_korumadan_gecer(metin, adimlar):
+    assert cozucu_mod.uydurma_komut(metin, adimlar) is None
+
+
+def test_canli_koruma_ilgisiz_komutu_hala_reddeder():
+    assert cozucu_mod.uydurma_komut('hadi hadi', [{'komut': 'in'}])
+    assert cozucu_mod.uydurma_komut('bak haber yap', [{'komut': 'dur'}])
 
 
 def test_hizli_yol_kendi_bicimiyle_calismaya_devam_eder(yakala):
@@ -135,3 +190,26 @@ def test_uydurma_sayi_llm_govdesine_gore_denetlenir(monkeypatch):
     c = cozucu_mod.KomutCozucu(llm_aktif=True, hizli_yol_aktif=False, onbellek_boyutu=0)
     z = c.coz('biraz daha yukarıya otuz metre çıkar mısın')
     assert not z.komut_var and z.hata  # 999 cümlede yok: reddedildi
+
+
+# ---------------------------------------------------------------- yönsüz "ilerle" hatası
+# "sola dön ve 20 metre ilerle" -> model 20 m GERİ üretiyordu: eğitimde 'ilerle' hep bir yönle geçer
+@pytest.mark.parametrize('girdi, beklenen', [
+    ('20 m ilerle', '20 m ileri ilerle'),
+    ('90 ° sola dön ve 20 m ilerle', '90 ° sola dön ve 20 m ileri ilerle'),
+    ('50 m ilerler misin', '50 m ileri ilerler misin'),
+    ('batı yönünde 374 m kadar ilerle', None),
+    ('80 m geri ilerle', None),
+    ('ilerle doğuya 120 m', None),
+    ('önce kalkış noktasına geri dön sonra güneye 25 m ilerle', None),
+    ('10 m yüksel', None),
+])
+def test_yonsuz_ilerle_ileri_olur(girdi, beklenen):
+    assert cozucu_mod.yonsuz_ilerle_duzelt(girdi) == (beklenen or girdi)
+
+
+def test_donusten_sonra_ilerle_llm_e_yonuyle_gider(yakala):
+    # yama acik (eski Faz 5 modeli geri uyumluluk modu): DRONE_YONSUZ_ILERLE_YAMASI=1 ile acilir
+    c = cozucu_mod.KomutCozucu(llm_aktif=True, hizli_yol_aktif=False, onbellek_boyutu=0, yonsuz_ilerle_yamasi=True)
+    c.coz('30 metre ileri git sonra 15 metre geri gel sonra 90 derece sola dön ve 20 metre ilerle')
+    assert yakala.girdiler == ['30 m ileri git sonra 15 m geri gel sonra 90 ° sola dön ve 20 m ileri ilerle']

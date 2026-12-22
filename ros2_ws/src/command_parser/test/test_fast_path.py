@@ -81,6 +81,17 @@ def test_acil_kelime_kelime_bazinda():
     assert not acil_mi('durum nedir')
 
 
+@pytest.mark.parametrize('cumle', ['duuur', 'frenle', 'hareketi kes', 'vazgeçtim gitme', 'kıpırdama', 'yeter artık'])
+def test_genis_acil_ifadeler_dur_olur(cumle):
+    # tam envanter: llm/test/test_acil_ifadeler.py (iki kopyanın eşitliğini de denetler)
+    assert coz(normalize(cumle)) == {'adimlar': [{'komut': 'dur'}]}
+
+
+@pytest.mark.parametrize('cumle', ['20 saniye sabit kal', 'bağlantıyı kes', 'vazgeçtim sola 10 metre git', 'sola açıl'])
+def test_acil_olmayan_benzerler(cumle):
+    assert not acil_mi(normalize(cumle))
+
+
 def test_sure_5_ms_altinda():
     cumleler = [normalize(c) for c, _ in BASIT] + [normalize(c) for c in KARMASIK]
     t0 = time.perf_counter()

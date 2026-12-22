@@ -78,7 +78,7 @@ _KURALLAR = [
      lambda m: _adim(komut='kalk', irtifa_m=_m(m.group(1)))),
 
     # 2. iniş (in)
-    (r'(?:in|iniş yap|yere in|inişe geç|aşağı in ve dur)',
+    (r'(?:in|iniş yap|yere in|inişe geç|aşağı in ve dur|acil(?:en)? (?:in|iniş|iniş yap|yere in|inişe geç))',
      lambda m: _adim(komut='in')),
 
     # 3. göreli yükselme (yuksel): "50 m yüksel", "yukarı 20 m çık"

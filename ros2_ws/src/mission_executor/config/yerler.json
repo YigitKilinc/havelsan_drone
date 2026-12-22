@@ -10,7 +10,7 @@
   "yerler": [
     {"ad": "Armada AVM", "takma_adlar": ["armada", "armada avm", "armada alışveriş merkezi"],
      "enlem": 39.9135, "boylam": 32.8096, "not": "yaklaşık"},
-    {"ad": "Anıtkabir", "takma_adlar": ["anıtkabir", "anıt kabir"],
+    {"ad": "Anıtkabir", "takma_adlar": ["anıtkabir", "anıt kabir", "anıtkebir"],
      "enlem": 39.9251, "boylam": 32.8369, "not": "yaklaşık"},
     {"ad": "Kızılay Meydanı", "takma_adlar": ["kızılay", "kızılay meydanı"],
      "enlem": 39.9208, "boylam": 32.8541, "not": "yaklaşık"},

@@ -47,16 +47,23 @@ fi
 
 echo "✅ Model bulundu: $MODEL_DOSYASI"
 echo "✅ llama-server bulundu: $LLAMA_SERVER_BIN"
+LLAMA_THREADS="${LLAMA_THREADS:-4}"
+LLAMA_SLOTS="${LLAMA_SLOTS:-1}"
+LLAMA_LIB_DIR="$(dirname "$LLAMA_SERVER_BIN")"
+export LD_LIBRARY_PATH="$LLAMA_LIB_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+echo "⚙️  Ayarlar: threads=$LLAMA_THREADS, slots=$LLAMA_SLOTS (override: LLAMA_THREADS / LLAMA_SLOTS)"
 echo "🌐 Sunucu başlatılıyor (http://127.0.0.1:8080)..."
 echo "Durdurmak için: CTRL + C"
 echo "=================================================="
 
-# llama-server'ı başlat
+# llama-server'ı başlat (-t 4 -np 1: CPU ısınma/throttling ve gereksiz slot KV-cache yükünü önler)
 "$LLAMA_SERVER_BIN" \
     -m "$MODEL_DOSYASI" \
     --port 8080 \
     --host 127.0.0.1 \
     -c 2048 \
+    -np "$LLAMA_SLOTS" \
+    -t "$LLAMA_THREADS" \
     --reasoning off \
     -ngl 99
 

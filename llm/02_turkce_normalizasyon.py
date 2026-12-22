@@ -2,59 +2,23 @@
 # -*- coding: utf-8 -*-
 """adım 2: gelişmiş türkçe metin normalizasyonu (text cleaning & standardization)"""
 
+import os
 import re
+import sys
 import time
-from typing import Dict, List, Tuple, Optional
+from typing import Dict, List
+
+# sayı ve ölçü kuralları LLM/eğitim normalizasyonuyla ortaktır: iki yol aynı sayıyı görür
+_CP_DIZINI = os.path.abspath(os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "ros2_ws", "src", "command_parser"))
+if os.path.isdir(_CP_DIZINI) and _CP_DIZINI not in map(os.path.abspath, sys.path):
+    sys.path.append(_CP_DIZINI)
+from command_parser.normalize import (  # noqa: E402
+    BIRIM_DESENI, BIRIM_EKLERI, DERECE_DESENI, KM_DESENI, _rakam_mi, _sayi_yaz,
+    metni_hazirla, sayi_ve_olculer, tr_kucuk, yazim_duzelt)
 
 
 # 1. sözlükler ve haritalar
-
-BIRLER: Dict[str, int] = {
-    'sıfır': 0, 'sifir': 0,
-    'bir': 1,
-    'iki': 2,
-    'üç': 3, 'uc': 3,
-    'dört': 4, 'dort': 4,
-    'beş': 5, 'bes': 5,
-    'altı': 6, 'alti': 6,
-    'yedi': 7,
-    'sekiz': 8,
-    'dokuz': 9,
-}
-
-ONLAR: Dict[str, int] = {
-    'on': 10,
-    'yirmi': 20,
-    'otuz': 30,
-    'kırk': 40, 'kirk': 40,
-    'elli': 50,
-    'altmış': 60, 'altmis': 60,
-    'yetmiş': 70, 'yetmis': 70,
-    'seksen': 80,
-    'doksan': 90,
-}
-
-CARPANLAR: Dict[str, int] = {
-    'yüz': 100, 'yuz': 100,
-    'bin': 1000,
-    'milyon': 1000000
-}
-
-SAYI_KELIMELERI: Dict[str, int] = {**BIRLER, **ONLAR, **CARPANLAR}
-
-# "on" (10) ile aynı yazılan zamirler (command_parser/normalize.py ile aynı küme)
-ZAMIRLER = frozenset({'ona', 'ondan', 'onda', 'onu'})
-
-# yumuşama ve hal ekleri
-YUMUSAMA: Dict[str, str] = {'dörd': 'dört', 'dord': 'dört', 'buçuğ': 'buçuk', 'bucug': 'buçuk'}
-EKLER: Tuple[str, ...] = ('den', 'dan', 'ten', 'tan', 'ye', 'ya', 'de', 'da', 'te', 'ta', 'e', 'a')
-
-# birim desenleri
-BIRIM_DESENI = re.compile(r"^(metre|metro?|mt|m|meter)('?)(.*)$")
-KM_DESENI = re.compile(r"^(kilometre|km)('?)(.*)$")
-DERECE_DESENI = re.compile(r"^(derece|°)('?)(.*)$")
-BIRIM_EKLERI = {'', 'ye', 'ya', 'e', 'a', 'de', 'da', 'den', 'dan', 'lik', 'lık', 'yi', 'yı', 'si', 'sı'}
-ZAMAN_DESENI = re.compile(r'^(saniye|sn|dakika|dk)\w*$')
 
 # eş anlamlı eylemler
 EYLEM_ESANLAMLILARI: Dict[str, str] = {
@@ -150,152 +114,6 @@ DOLGU_KELIMELERI: List[str] = [
 
 # 2. yardımcı fonksiyonlar
 
-def tr_kucuk(metin: str) -> str:
-    """türkçe küçük harf (İ->i, I->ı)"""
-    return metin.replace('I', 'ı').replace('İ', 'i').lower()
-
-
-def _sayi_yaz(deger: float) -> str:
-    """tam sayıları tamsayı (500), ondalıkları en sade biçimde (1.5) yazar"""
-    if abs(deger - round(deger)) < 1e-9:
-        return str(int(round(deger)))
-    return f'{deger:g}'
-
-
-def _ekli_sayi(token: str) -> Optional[Tuple[str, str]]:
-    """'elliye' -> ('elli', 'ye'); ek yoksa veya sayı değilse None"""
-    for ek in EKLER:
-        if token.endswith(ek) and len(token) > len(ek):
-            kok = token[:-len(ek)].rstrip("'")
-            kok = YUMUSAMA.get(kok, kok)
-            if kok in SAYI_KELIMELERI or kok == 'buçuk':
-                return kok, ek
-    return None
-
-
-def _birim_mi(token: str) -> bool:
-    for desen in (BIRIM_DESENI, KM_DESENI, DERECE_DESENI):
-        m = desen.match(token)
-        if m and m.group(3) in BIRIM_EKLERI:
-            return True
-    return ZAMAN_DESENI.match(token) is not None
-
-
-def _sayi_mi(token: str) -> bool:
-    return token in SAYI_KELIMELERI
-
-
-def _rakam_mi(token: str) -> bool:
-    return re.fullmatch(r'\d+(\.\d+)?', token) is not None
-
-
-class _Toplayici:
-    """türkçe sayı kelimelerini soldan sağa toplar: 'bin iki yüz elli' -> 1250"""
-    def __init__(self):
-        self.toplam = 0.0
-        self.grup = 0.0
-        self.bucuk = False
-
-    def ekle(self, token: str):
-        if _rakam_mi(token):
-            self.grup += float(token)
-        elif token in BIRLER or token in ONLAR:
-            self.grup += SAYI_KELIMELERI[token]
-        elif token in ('yüz', 'yuz'):
-            self.grup = (self.grup or 1) * 100
-        elif token in ('bin', 'milyon'):
-            self.toplam += (self.grup or 1) * CARPANLAR[token]
-            self.grup = 0
-        elif token in ('buçuk', 'bucuk'):
-            self.bucuk = True
-
-    def deger(self) -> float:
-        return self.toplam + self.grup + (0.5 if self.bucuk else 0.0)
-
-
-def _sayilari_cevir(tokenler: List[str]) -> List[str]:
-    """yazıyla olan tüm sayıları toplayarak rakama çevirir ve ekleri korur"""
-    cikti = []
-    i = 0
-    n = len(tokenler)
-    while i < n:
-        tok = tokenler[i]
-        sonraki = tokenler[i + 1] if i + 1 < n else ''
-
-        baslar = _sayi_mi(tok) or (_rakam_mi(tok) and sonraki in CARPANLAR)
-        ekli = None if baslar else _ekli_sayi(tok)
-        if not baslar and not ekli:
-            cikti.append(tok)
-            i += 1
-            continue
-
-        # 'bir' kelimesi tek başına zamir olabilir ("bir şey")
-        sonraki2 = tokenler[i + 2] if i + 2 < n else ''
-        ondalik_bir = (
-            sonraki in ('nokta', 'virgül', 'virgul')
-            and bool(sonraki2)
-            and (_sayi_mi(sonraki2) or _rakam_mi(sonraki2) or _ekli_sayi(sonraki2) is not None)
-        )
-        if tok == 'bir' and not (ondalik_bir or _sayi_mi(sonraki) or sonraki in ('buçuk', 'bucuk') or _ekli_sayi(sonraki) or _birim_mi(sonraki)):
-            cikti.append(tok)
-            i += 1
-            continue
-
-        # 'on' (10) ile aynı yazılan zamir halleri: "ona doğru git", "ondan sonra" -> sayı değil!
-        if ekli and tok in ZAMIRLER:
-            cikti.append(tok)
-            i += 1
-            continue
-
-        top = _Toplayici()
-        ek = ''
-        while i < n:
-            tok = tokenler[i]
-            if _sayi_mi(tok) or (tok in ('buçuk', 'bucuk') and not top.bucuk) or \
-                    (_rakam_mi(tok) and top.deger() == 0 and i + 1 < n and tokenler[i + 1] in CARPANLAR):
-                top.ekle(tok)
-                i += 1
-                continue
-            parca = _ekli_sayi(tok)
-            if parca:
-                top.ekle(parca[0])
-                ek = parca[1]
-                i += 1
-            break
-        cikti.append(_sayi_yaz(top.deger()) + (f"'{ek}" if ek else ''))
-    return cikti
-
-
-def _ondalik_nokta(tokenler: List[str]) -> List[str]:
-    """sözlü ondalıkları birleştirir: '0 nokta 5' -> '0.5', '2 virgül 5'e' -> '2.5'e'"""
-    cikti = []
-    i = 0
-    n = len(tokenler)
-    while i < n:
-        if i + 2 < n and tokenler[i + 1] in ('nokta', 'virgül', 'virgul') and re.fullmatch(r'\d+', tokenler[i]):
-            m = re.fullmatch(r"(\d+)('[a-zçğıöşü]+)?", tokenler[i + 2])
-            if m:
-                ek = m.group(2) or ''
-                cikti.append(f"{tokenler[i]}.{m.group(1)}{ek}")
-                i += 3
-                continue
-        cikti.append(tokenler[i])
-        i += 1
-    return cikti
-
-
-def _yarim(tokenler: List[str]) -> List[str]:
-    """'yarım metre' -> '0.5 m'"""
-    cikti = []
-    for i, tok in enumerate(tokenler):
-        sonraki = tokenler[i + 1] if i + 1 < len(tokenler) else ''
-        if tok in ('yarım', 'yarim') and _birim_mi(sonraki):
-            cikti.append('0.5')
-        else:
-            cikti.append(tok)
-    return cikti
-
-
 def _birimleri_cevir(tokenler: List[str]) -> List[str]:
     """birimleri standartlaştırır ve ekleri korur"""
     cikti = []
@@ -310,9 +128,9 @@ def _birimleri_cevir(tokenler: List[str]) -> List[str]:
         # 0. hız birimi: "saatte 36 kilometre", "saatte 18 km" -> m s (3.6'ya bölünür)
         if tok == 'saatte' and i + 2 < n and _rakam_mi(sonraki):
             km_m = KM_DESENI.match(tokenler[i + 2])
-            if km_m and km_m.group(3) in ('', 'lik', 'lık'):
+            if km_m and km_m.group(3) in ('', 'lik', 'lık', 'yle'):
                 mps_deger = round(float(sonraki) / 3.6, 2)
-                cikti.extend([_sayi_yaz(mps_deger), 'm', 's'])
+                cikti.extend([_sayi_yaz(mps_deger), 'm', 's'] + (['hızla'] if km_m.group(3) == 'yle' else []))
                 i += 3
                 continue
 
@@ -329,6 +147,14 @@ def _birimleri_cevir(tokenler: List[str]) -> List[str]:
                 cikti[-1] = _sayi_yaz(mps_deger)
                 cikti.extend(['m', 's'])
                 i += 2
+                continue
+
+        # 0c. "saniyede 6 m hızla", "hızını saniyede 6 m'ye ayarla" -> 6 m s
+        if tok == 'saniyede' and not sayi_once and i + 2 < n and _rakam_mi(sonraki):
+            m = BIRIM_DESENI.match(tokenler[i + 2])
+            if m and m.group(3) in BIRIM_EKLERI:
+                cikti.extend([sonraki, 'm', 's'])
+                i += 3
                 continue
 
         # hız birimi: m/s, m/sn, metre/saniye, metre bölü saniye -> m s
@@ -375,13 +201,9 @@ def _birimleri_cevir(tokenler: List[str]) -> List[str]:
             i += 1
             continue
 
-        # 5. dakika -> saniye çevrimi (1 dk -> 60 saniye)
-        if tok in ('dk', 'dakika'):
-            if sayi_once:
-                cikti[-1] = _sayi_yaz(float(onceki) * 60)
-                cikti.append('saniye')
-            else:
-                cikti.append('dakika')
+        # 5. dakika (sayılı dakika olculeri_birlestir'de saniyeye çevrildi)
+        if tok == 'dk':
+            cikti.append('dakika')
             i += 1
             continue
 
@@ -400,9 +222,8 @@ def normalize_et(ham_metin: str) -> str:
     # 1. türkçe kurallı küçük harf
     s = tr_kucuk(ham_metin)
 
-    # 2. apostrof ve ondalık virgül temizliği
-    s = re.sub(r"[’‘`´]", "'", s)
-    s = re.sub(r'(?<=\d),(?=\d)', '.', s)
+    # 2. apostrof, ondalık virgül, eksi işareti, rakama bitişik birim
+    s = metni_hazirla(s)
 
     # 3. hız birimlerini standartlaştır (m/s -> m s)
     s = re.sub(r'(\d+(?:\.\d+)?)\s*(?:mps|m/sn|m/s)\b', r'\1 m s', s)
@@ -418,6 +239,9 @@ def normalize_et(ham_metin: str) -> str:
 
     # 6. rakam bitişiğindeki birimi ayır ("50m" -> "50 m")
     s = re.sub(r"(?<=\d)((?:kilometre|metre|derece)\w*|mt|km|m|°)(?=\s|'|$)", r' \1', s)
+
+    # 6b. ascii/bitişik sayı yazımı ("yirmi uc metre uc"): 'uc' -> 'git' çevriminden önce olmalı
+    s = ' '.join(yazim_duzelt(s.split()))
 
     # 7. dolgu ve nezaket sözcüklerini kaldır
     for kalip in DOLGU_KELIMELERI:
@@ -446,9 +270,7 @@ def normalize_et(ham_metin: str) -> str:
     tokenler = [t.strip("'") if not t.endswith("'ye") and not t.endswith("'ya") else t for t in s.split()]
     tokenler = [t for t in tokenler if t]
 
-    tokenler = _yarim(tokenler)
-    tokenler = _sayilari_cevir(tokenler)
-    tokenler = _ondalik_nokta(tokenler)
+    tokenler = sayi_ve_olculer(tokenler)
     tokenler = _birimleri_cevir(tokenler)
 
     # 11. fazla boşlukları temizle
