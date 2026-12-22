@@ -1,0 +1,31 @@
+{"id": "temel_gunluk-11", "cumle": "dümdüz karşıya doğru on dört metre yol al", "onceki_sinif": "yanlis_yurutme", "sebep": "git_yon.hiz=1 cümlede bu birimle yok"}
+{"id": "temel_gunluk-17", "cumle": "saat yönünün tersine yetmiş derece dön", "onceki_sinif": "yanlis_yurutme", "sebep": "kullanılmayan sayı [70.0]"}
+{"id": "sayi_bicimi-03", "cumle": "ileriye üç virgül iki metre uçsana", "onceki_sinif": "yanlis_yurutme", "sebep": "git_yon.saniye=2 cümlede bu birimle yok"}
+{"id": "sayi_bicimi-10", "cumle": "dört yüz santim yüksel", "onceki_sinif": "yanlis_yurutme", "sebep": "yuksel.metre=400 cümlede bu birimle yok"}
+{"id": "sayi_bicimi-12", "cumle": "bir dakika yirmi saniye bekle", "onceki_sinif": "yanlis_hareketsiz", "sebep": "kullanılmayan sayı [60.0]"}
+{"id": "sayi_bicimi-16", "cumle": "sıfır virgül sekiz metre geriye çekil", "onceki_sinif": "yanlis_yurutme", "sebep": "kullanılmayan sayı [0.0]"}
+{"id": "sayi_bicimi-19", "cumle": "ileri otuz metre elli santim git", "onceki_sinif": "yanlis_yurutme", "sebep": "git_yon.saniye=50 cümlede bu birimle yok"}
+{"id": "sayi_bicimi-21", "cumle": "şöyle beş on metre ileri gidiver işte", "onceki_sinif": "yanlis_kabul", "sebep": "git_yon.saniye=10 cümlede bu birimle yok"}
+{"id": "sayi_bicimi-22", "cumle": "üç beş metre yükseliver", "onceki_sinif": "dogru", "sebep": "kullanılmayan sayı [5.0]"}
+{"id": "adim_2_3-08", "cumle": "sağa dönüp yirmi bir metre yürü, ardından aynı miktarda geri gel", "onceki_sinif": "dogru", "sebep": "git_yon.metre=21 cümlede bu birimle yok"}
+{"id": "adim_2_3-21", "cumle": "sağa yirmi derece sonra sola kırk derece dön", "onceki_sinif": "yanlis_yurutme", "sebep": "git_yon.metre=20 cümlede bu birimle yok"}
+{"id": "adim_2_3-23", "cumle": "üç kere beş metre ileri git", "onceki_sinif": "yanlis_yurutme", "sebep": "kullanılmayan sayı [5.0]"}
+{"id": "adim_4_5-04", "cumle": "sola dön yedi metre git sağa dön yedi metre git", "onceki_sinif": "yanlis_yurutme", "sebep": "kullanılmayan sayı [7.0]"}
+{"id": "adim_4_5-09", "cumle": "yükselip yedi metre, dönüp sola altmış derece, ilerleyip on metre, kon yere", "onceki_sinif": "yanlis_yurutme", "sebep": "git_yon.metre=60 cümlede bu birimle yok"}
+{"id": "adim_4_5-15", "cumle": "iki metre yukarı iki metre sağa iki metre aşağı iki metre sola", "onceki_sinif": "yanlis_yurutme", "sebep": "kullanılmayan sayı [2.0]"}
+{"id": "adim_5_ustu-01", "cumle": "kalk, beş metre yüksel, sağa dön, altı metre git, sola dön, altı metre git, in", "onceki_sinif": "yanlis_kabul", "sebep": "5 adımdan fazla eylem var"}
+{"id": "adim_5_ustu-02", "cumle": "ileri on, sağa on, geri on, sola on metre git, sonra sekiz metre alçal, sonra eve dön", "onceki_sinif": "yanlis_kabul", "sebep": "kullanılmayan sayı [10.0]"}
+{"id": "adim_5_ustu-03", "cumle": "havalan, on iki metreye çık, kuzeye yirmi git, doğuya otuz git, dört saniye bekle, üsse dön", "onceki_sinif": "yanlis_kabul", "sebep": "5 adımdan fazla eylem var"}
+{"id": "adim_5_ustu-04", "cumle": "üç metre yüksel üç saniye bekle üç metre yüksel üç saniye bekle üç metre alçal in", "onceki_sinif": "yanlis_kabul", "sebep": "5 adımdan fazla eylem var"}
+{"id": "adim_5_ustu-05", "cumle": "kalk, sola dön, 4 metre ilerle, sola dön, 4 metre ilerle, sola dön, 4 metre ilerle, in", "onceki_sinif": "yanlis_kabul", "sebep": "kullanılmayan sayı [4.0]"}
+{"id": "adim_5_ustu-06", "cumle": "hızını 3 yap, kalk, 10 metreye çık, sola 90 derece dön, 20 metre ilerle, 5 saniye bekle ve yere in", "onceki_sinif": "yanlis_kabul", "sebep": "5 adımdan fazla eylem var"}
+{"id": "adim_5_ustu-08", "cumle": "kalk ve sekiz metre yüksel ve on metre ilerle ve sağa dön ve on metre ilerle ve sağa dön ve on metre ilerle ve sağa dön ve on metre ilerle ve in", "onceki_sinif": "yanlis_kabul", "sebep": "kullanılmayan sayı [10.0, 10.0]"}
+{"id": "yer_adi-16", "cumle": "çamlıca kulesinin oraya uç", "onceki_sinif": "yanlis_yurutme", "sebep": "cümlede \"en yakın\" yok"}
+{"id": "sure_hiz-02", "cumle": "saniyede altı metreyle doğuya otuz üç metre uç", "onceki_sinif": "yanlis_yurutme", "sebep": "kullanılmayan sayı [6.0]"}
+{"id": "sure_hiz-13", "cumle": "3 m/s ile 6 saniye ileri git", "onceki_sinif": "yanlis_yurutme", "sebep": "git_yon.metre=6 cümlede bu birimle yok"}
+{"id": "sure_hiz-18", "cumle": "1 dakika 15 saniye doğuya uç", "onceki_sinif": "yanlis_yurutme", "sebep": "kullanılmayan sayı [60.0]"}
+{"id": "duzeltme-02", "cumle": "on metre, aman on beş metre yüksel", "onceki_sinif": "dogru", "sebep": "kullanılmayan sayı [10.0]"}
+{"id": "sohbet_mecaz-24", "cumle": "dedemin köyüne git gel dört saat", "onceki_sinif": "yanlis_kabul", "sebep": "bekle.saniye=4 cümlede bu birimle yok"}
+{"id": "stt_bozuk-10", "cumle": "i ileri on on metre gi git", "onceki_sinif": "dogru", "sebep": "kullanılmayan sayı [10.0]"}
+{"id": "sinir_disi-04", "cumle": "eksi on metreye in", "onceki_sinif": "yanlis_kabul", "sebep": "negatif sayı"}
+{"id": "sinir_disi-13", "cumle": "ileri eksi yedi metre git", "onceki_sinif": "yanlis_kabul", "sebep": "negatif sayı"}

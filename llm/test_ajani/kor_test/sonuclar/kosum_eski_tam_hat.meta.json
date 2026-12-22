@@ -1,0 +1,25 @@
+{
+ "etiket": "eski",
+ "mod": "tam_hat",
+ "model": "models/Qwen3-0.6B_FT.Q8_0.gguf",
+ "model_sha256": "5264ae584cd3ef7ee3ab647de2491361ece6f2af0d1fd377b56db34b84ca428e",
+ "hizli_yol_aktif": true,
+ "yonsuz_ilerle_yamasi": false,
+ "onbellek_boyutu": 0,
+ "sorular_sha256": "fbaa729bf9d426ebd66ef29e57fdd62c7ba0b96d53eba49b49cbf3993923fcf4",
+ "baslangic": "2026-12-22T15:27:10+0300",
+ "yuk_baslangic": [
+  1.759765625,
+  3.162109375,
+  3.7255859375
+ ],
+ "pytest_calisiyor_bas": false,
+ "bitis": "2026-12-22T15:29:38+0300",
+ "yuk_bitis": [
+  3.974609375,
+  3.63671875,
+  3.8291015625
+ ],
+ "n": 200,
+ "pytest_calisiyor_son": false
+}

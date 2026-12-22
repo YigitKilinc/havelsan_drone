@@ -1,0 +1,25 @@
+{
+ "etiket": "faz5",
+ "mod": "tam_hat",
+ "model": "models/Qwen3-0.6B_FT_faz5_yedek.Q8_0.gguf",
+ "model_sha256": "6b0afc63961cf66f2406a14b60df2cb26e32f80d03d3d6996e5f510de886e4f3",
+ "hizli_yol_aktif": true,
+ "yonsuz_ilerle_yamasi": true,
+ "onbellek_boyutu": 0,
+ "sorular_sha256": "432eca3a32d50f0eed69b10ac499b7fee6461de4687dd298257de6cc84db2737",
+ "baslangic": "2026-12-22T13:55:42+0300",
+ "yuk_baslangic": [
+  3.759765625,
+  3.361328125,
+  1.95361328125
+ ],
+ "pytest_calisiyor_bas": false,
+ "bitis": "2026-12-22T14:00:01+0300",
+ "yuk_bitis": [
+  3.939453125,
+  3.69482421875,
+  2.43798828125
+ ],
+ "n": 307,
+ "pytest_calisiyor_son": false
+}

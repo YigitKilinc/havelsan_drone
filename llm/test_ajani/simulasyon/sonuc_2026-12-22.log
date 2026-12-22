@@ -1,0 +1,52 @@
+  19.1 hazır {'k': 0.2, 'd': 0.1, 'yuk': 0.7, 'yon': 90}
+  19.1 >> kalk ve on metreye çık {'k': 0.2, 'd': 0.1, 'yuk': 0.7, 'yon': 90}
+  20.2    KOMUT [('kalk', '', 3.0, 0.0, 0.0), ('irtifaya_cik', '', 10.0, 0.0, 0.0)]
+  20.2    GERİ YURUTULUYOR | Komut işlendi (llm): 2 adım.
+  20.2    GERİ YURUTULUYOR | 2 yeni görev adımı kuyruğa alındı.
+  20.2    GERİ KALKIYOR | 3.6 m irtifaya kalkış yapılıyor.
+  26.8    GERİ HAVADA | 'kalk' adımı tamamlandı.
+  26.8    GERİ YURUTULUYOR | 'irtifaya_cik': hedef irtifa 10.0 m.
+  30.8    GERİ HAVADA | 'irtifaya_cik' adımı tamamlandı.
+  41.1 << {'k': 0.1, 'd': -0.0, 'yuk': 9.9, 'yon': 90}
+  41.1 >> sıfır virgül sekiz metre geriye çekil {'k': 0.1, 'd': -0.0, 'yuk': 9.9, 'yon': 90}
+  42.2    KOMUT [('git_yon', 'geri', 0.8, 0.0, 0.0)]
+  42.2    GERİ YURUTULUYOR | Komut işlendi (llm): 1 adım.
+  42.2    GERİ YURUTULUYOR | 1 yeni görev adımı kuyruğa alındı.
+  42.2    GERİ YURUTULUYOR | geri yönünde 0.8 m ilerleniyor.
+  44.5    GERİ HAVADA | 'git_yon' adımı tamamlandı.
+  49.1 << {'k': 0.1, 'd': -0.8, 'yuk': 10.0, 'yon': 90}
+  49.1 >> on beş metre ileri git {'k': 0.1, 'd': -0.8, 'yuk': 10.0, 'yon': 90}
+  49.1    GERİ YURUTULUYOR | Komut işlendi (hizli_yol): 1 adım.
+  49.1    KOMUT [('git_yon', 'ileri', 15.0, 0.0, 0.0)]
+  49.1    GERİ YURUTULUYOR | 1 yeni görev adımı kuyruğa alındı.
+  49.1    GERİ YURUTULUYOR | ileri yönünde 15.0 m ilerleniyor.
+  54.5    GERİ HAVADA | 'git_yon' adımı tamamlandı.
+  61.1 << {'k': 0.2, 'd': 14.2, 'yuk': 10.0, 'yon': 90}
+  61.1 >> eksi beş metre yüksel {'k': 0.2, 'd': 14.2, 'yuk': 10.0, 'yon': 90}
+  61.1    GERİ REDDEDILDI | Anlaşılamadı: 'eksi 5 m yüksel' (eksi sayı (-5) komuta çevrilemez)
+  65.1 << {'k': 0.2, 'd': 14.2, 'yuk': 9.9, 'yon': 90}
+  65.1 >> saat yönünün tersine doksan derece dön {'k': 0.2, 'd': 14.2, 'yuk': 9.9, 'yon': 90}
+  66.1    GERİ REDDEDILDI | Anlaşılamadı: 'saat yönünün tersine 90 ° dön' (cümledeki 90 sayısı komuta aktarılamadı)
+  74.1 << {'k': 0.2, 'd': 14.3, 'yuk': 10.0, 'yon': 90}
+  74.1 >> kırk metre ileri git {'k': 0.2, 'd': 14.3, 'yuk': 10.0, 'yon': 90}
+  74.1    GERİ YURUTULUYOR | Komut işlendi (hizli_yol): 1 adım.
+  74.1    KOMUT [('git_yon', 'ileri', 40.0, 0.0, 0.0)]
+  74.1    GERİ YURUTULUYOR | 1 yeni görev adımı kuyruğa alındı.
+  74.1    GERİ YURUTULUYOR | ileri yönünde 40.0 m ilerleniyor.
+  77.1 << {'k': 0.3, 'd': 23.9, 'yuk': 10.0, 'yon': 90}
+  77.1 >> frenle {'k': 0.3, 'd': 23.9, 'yuk': 10.0, 'yon': 90}
+  77.1    GERİ ACIL_DURDURULDU | Komut işlendi (acil): 1 adım.
+  77.1    KOMUT [('dur', '', 0.0, 0.0, 0.0)]
+  77.1    GERİ ACIL_DURDURULDU | Acil durdurma tetiklendi. Drone sabitlendi.
+  84.1 << {'k': 0.3, 'd': 23.9, 'yuk': 10.0, 'yon': 90}
+  84.1 >> sağa dönmeden beş metre ilerle {'k': 0.3, 'd': 23.9, 'yuk': 10.0, 'yon': 90}
+  85.6    GERİ REDDEDILDI | Anlaşılamadı: 'sağa dönmeden 5 m git' (cümlede yapılmaması istenen eylem üretildi (dönüş))
+  93.1 << {'k': 0.3, 'd': 23.9, 'yuk': 10.0, 'yon': 90}
+  93.1 >> acil iniş yap {'k': 0.3, 'd': 23.9, 'yuk': 10.0, 'yon': 90}
+  93.2    KOMUT [('in', '', 0.0, 0.0, 0.0)]
+  93.2    GERİ YURUTULUYOR | Komut işlendi (hizli_yol): 1 adım.
+  93.2    GERİ YURUTULUYOR | 1 yeni görev adımı kuyruğa alındı.
+  93.2    GERİ INIYOR | İniş yapılıyor...
+ 108.7    GERİ BEKLEMEDE | İniş başarıyla tamamlandı.
+ 123.1 << {'k': 0.3, 'd': 23.9, 'yuk': 0.6, 'yon': 90}
+gorev cikis 0

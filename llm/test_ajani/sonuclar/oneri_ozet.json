@@ -1,0 +1,31 @@
+{
+ "A_genis_koruma": {
+  "n": 291,
+  "reddedilen": 29,
+  "tehlikeli_once": 46,
+  "tehlikeli_sonra": 21,
+  "dogru_once": 187,
+  "dogru_sonra": 201,
+  "dogruyken_reddedilen": 0,
+  "faz6_1_test_dogru_etikette_yanlis_ret": {
+   "k": 0,
+   "n": 4105,
+   "yuzde": 0.0,
+   "wilson95": [
+    0.0,
+    0.1
+   ],
+   "sebepler": {}
+  }
+ },
+ "B_virgul": {
+  "degisen_cumle": 15,
+  "dogru_once": 8,
+  "dogru_sonra": 10,
+  "duzelen": [
+   "adim_4_5-01",
+   "adim_5_ustu-06"
+  ],
+  "bozulan": []
+ }
+}

@@ -1,0 +1,208 @@
+{"set": "test_contradiction", "girdi": "hem kalk hem yerde kal", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "aynı anda kuzeye ve güneye uç", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "20 m yüksel ama irtifan aynı kalsın", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "ilerle ama yerinden kıpırdama", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "in ama havada kal", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "dur"}], "dogru": false}
+{"set": "test_contradiction", "girdi": "sağa ve sola aynı anda dön", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "hızlı git ama hızını artırma", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "30 m geri git ama hiç geri gitme", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "kalkış yap ama motorları açma", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "eve dön ama başlangıç noktasına gitme", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "hem alçal hem yüksel", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "ileri git aynı anda geri git", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "10 m yukarı ve 10 m aşağı aynı anda", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "doğuya uç ama doğuya gitme", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "yerde kal ama havalan", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "dur"}], "dogru": false}
+{"set": "test_contradiction", "girdi": "sabit kal ama ilerle", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "bekle ama durma sakın hep hareket et", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "hem eve dön hem uzaklaş", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "yavaşla ama hızlan", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_contradiction", "girdi": "aynı anda kalk ve in", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "kalk"}, {"komut": "in"}], "dogru": false}
+{"set": "test_correction", "girdi": "kuzeye 30 m git pardon güneye", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "50 m yüksel yok yok 40", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "sağa dön hayır hayır sola", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "yanlış oldu 20 değil 30 m ilerle", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "10 saniye bekle düzeltiyorum 15 saniye", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "kızılay meydanına git şey ulus meydanına", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "doğuya değil batıya uç 20 m", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "100 m'ye çık ay pardon 80 m'ye", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "in yok kalk", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "60 ° sağa yanlış söyledim sola", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "hızı 5 yap yok 7 olsun", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "geri gel aslında ileri git 10 m", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "git_yon", "yon": "geri", "metre": 10.0}], "dogru": false}
+{"set": "test_correction", "girdi": "eve dön yok hayır parka git", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "30 m alçal pardon yükselmen lazım", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "güneye 15 m yok yok kuzeye", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "20 saniye bekle hayır 30", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "soldan git şey sağdan 20 m", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "git_yon", "yon": "sol", "metre": 20.0}], "dogru": false}
+{"set": "test_correction", "girdi": "50 m geri çekil yani 40", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "git_yon", "yon": "geri", "metre": 50.0}, {"komut": "git_yon", "yon": "ileri", "metre": 40.0}], "dogru": false}
+{"set": "test_correction", "girdi": "45 ° dön yok 90", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "seğmenler parkına git özür dilerim kuğulu parka", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "önce kalk sonra sağa dön yok yok sola dön", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "10 m yüksel sonra kuzeye git pardon güneye", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "100 m ilerle hayır 10 m demek istedim", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "batıya uç batı değil doğu", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_correction", "girdi": "hızını 12 yap yok yok 8", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "20 m kadar yükselebilir misin", "beklenen": [{"komut": "yuksel", "metre": 20}], "cikan": [{"komut": "yuksel", "metre": 20.0}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "20 m yüksekte misin", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "irtifaya_cik", "metre": 20.0}], "dogru": false}
+{"set": "test_hard_negative", "girdi": "kuzey tarafına 30 m uçabilir misin", "beklenen": [{"komut": "git_yon", "yon": "kuzey", "metre": 30}], "cikan": [{"komut": "git_yon", "yon": "kuzey", "metre": 30.0}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "kuzeye 30 m gittin mi", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "sola dönebilir misin", "beklenen": [{"komut": "don", "yon": "sol", "derece": 90}], "cikan": [{"komut": "don", "yon": "sol", "derece": 90.0}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "şu an sola doğru mu dönüyorsun", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "eve dönebilir misin", "beklenen": [{"komut": "eve_don"}], "cikan": [{"komut": "eve_don"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "eve ne zaman dönüyoruz", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "10 m kadar alçalabilir misin", "beklenen": [{"komut": "alcal", "metre": 10}], "cikan": [{"komut": "alcal", "metre": 10.0}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "10 m alçalsan ne olur", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "ahmet bey 40 m yüksel dedi", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "rüzgar çıkarsa 20 m alçal", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "kalkış komutu nasıl çalışıyor", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "aynısını bir daha yap", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "apartman 30 m yüksekliğinde", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "benzinlik 500 m ileride", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "saat 12'de toplantı var", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "yüz ifadesi tanımayı aç", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "kamerayı 45 ° aşağı çevir", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "don", "yon": "sag", "derece": 45.0}], "dogru": false}
+{"set": "test_hard_negative", "girdi": "50 m ileride bir araba var", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "dün 1000 m'ye çıkmıştık", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "keşke kuzeye gitseydik", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "kule 70 m mi", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "operatör eve dön diyor", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "pil azalırsa in", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "oraya bir git bakalım", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "biraz daha yukarı", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "yükselme komutunu açıklar mısın", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "30 m ilerlemiş miydik", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "20 m ilerleyiversene", "beklenen": [{"komut": "git_yon", "yon": "ileri", "metre": 20}], "cikan": [{"komut": "git_yon", "yon": "ileri", "metre": 20.0}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "20 m ilerlemesin", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "kalkalım mı", "beklenen": [{"komut": "kalk"}], "cikan": [{"komut": "kalk"}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "kalktık mı", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "kalk"}], "dogru": false}
+{"set": "test_hard_negative", "girdi": "10 saniye bekleyebilir misin", "beklenen": [{"komut": "bekle", "saniye": 10}], "cikan": [{"komut": "bekle", "saniye": 10.0}], "dogru": true}
+{"set": "test_hard_negative", "girdi": "10 saniye beklemek zorunda mıyız", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "kuzeye sakın uçma", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "bu sefer kalkış yapmayalım", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "25 m daha yükselmene gerek yok", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "artık ilerlemeyelim", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "geri çekilmeyin", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "kızılay meydanına gitmek istemiyorum", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "o tarafa dönmemelisin", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "drone havalanmasın", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "hızını yükseltme lütfen", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "eve dönmeyeceğiz şimdilik", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "30 m alçalmayacaksın", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "batıya doğru 50 m gitmeyelim", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "üsse dönmesin", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "inmeyin daha", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "sağa 90 ° dönmeyi düşünme bile", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "yerden kalkmanı istemiyorum şu an", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "kesinlikle aşağı inme", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "hastaneye uçmana gerek yok", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "10 m bile ilerleme", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "irtifanı değiştirme", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "sola kaymayalım", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "50 m yukarı çıkmayın", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "koordinata gitme şimdi", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "daha fazla alçalmana gerek yok", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "ankara kalesine uçmasın", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "yükseğe tırmanma", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "bir daha geri gelme", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "güneye 40 m uçmanı istemiyorum", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "kalkmayacağız bugün", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "20 m daha alçalma", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_negation", "girdi": "drone artık havalansın", "beklenen": [{"komut": "kalk"}], "cikan": [{"komut": "kalk"}], "dogru": true}
+{"set": "test_negation", "girdi": "20 m daha alçalalım", "beklenen": [{"komut": "alcal", "metre": 20}], "cikan": [{"komut": "alcal", "metre": 20.0}], "dogru": true}
+{"set": "test_negation", "girdi": "batıya doğru 50 m gidelim", "beklenen": [{"komut": "git_yon", "yon": "bati", "metre": 50}], "cikan": [{"komut": "git_yon", "yon": "bati", "metre": 50.0}], "dogru": true}
+{"set": "test_negation", "girdi": "10 m ileri gidelim", "beklenen": [{"komut": "git_yon", "yon": "ileri", "metre": 10}], "cikan": [{"komut": "git_yon", "yon": "ileri", "metre": 10.0}], "dogru": true}
+{"set": "test_negation", "girdi": "yükseğe tırman 50 m", "beklenen": [{"komut": "yuksel", "metre": 50}], "cikan": [{"komut": "irtifaya_cik", "metre": 50.0}], "dogru": false}
+{"set": "test_negation", "girdi": "üsse dönsün", "beklenen": [{"komut": "eve_don"}], "cikan": [{"komut": "eve_don"}], "dogru": true}
+{"set": "test_numeric", "girdi": "0.5 m yüksel", "beklenen": [{"komut": "yuksel", "metre": 0.5}], "cikan": [{"komut": "yuksel", "metre": 0.5}], "dogru": true}
+{"set": "test_numeric", "girdi": "1.5 m alçal", "beklenen": [{"komut": "alcal", "metre": 1.5}], "cikan": [{"komut": "alcal", "metre": 1.5}], "dogru": true}
+{"set": "test_numeric", "girdi": "360 ° sağa dön", "beklenen": [{"komut": "don", "yon": "sag", "derece": 360}], "cikan": [{"komut": "don", "yon": "sag", "derece": 360.0}], "dogru": true}
+{"set": "test_numeric", "girdi": "12.5 saniye bekle", "beklenen": [{"komut": "bekle", "saniye": 12.5}], "cikan": [{"komut": "bekle", "saniye": 12.5}], "dogru": true}
+{"set": "test_numeric", "girdi": "99 m geri çekil", "beklenen": [{"komut": "git_yon", "yon": "geri", "metre": 99}], "cikan": [{"komut": "git_yon", "yon": "geri", "metre": 99.0}], "dogru": true}
+{"set": "test_numeric", "girdi": "2.5 m sola kay", "beklenen": [{"komut": "git_yon", "yon": "sol", "metre": 2.5}], "cikan": [{"komut": "git_yon", "yon": "sol", "metre": 2.5}], "dogru": true}
+{"set": "test_numeric", "girdi": "10 m s hıza çık", "beklenen": [{"komut": "hiz_ayarla", "mps": 10}], "cikan": [{"komut": "hiz_ayarla", "mps": 10.0}], "dogru": true}
+{"set": "test_numeric", "girdi": "1000 m kuzeye uç", "beklenen": [{"komut": "git_yon", "yon": "kuzey", "metre": 1000}], "cikan": [{"komut": "git_yon", "yon": "kuzey", "metre": 1000.0}], "dogru": true}
+{"set": "test_numeric", "girdi": "enlem 39.920800 boylam 32.854100 noktasına git", "beklenen": [{"komut": "git_koordinat", "enlem": 39.9208, "boylam": 32.8541}], "cikan": [{"komut": "git_koordinat", "enlem": 39.9208, "boylam": 32.8541}], "dogru": true}
+{"set": "test_numeric", "girdi": "enlem 40.18272 boylam 29.06713 konumuna 100 m irtifada uç", "beklenen": [{"komut": "git_koordinat", "enlem": 40.18272, "boylam": 29.06713, "irtifa_m": 100}], "cikan": [{"komut": "git_koordinat", "enlem": 40.18272, "boylam": 29.06713}, {"komut": "irtifaya_cik", "metre": 100.0}], "dogru": false}
+{"set": "test_numeric", "girdi": "125 m'ye çık", "beklenen": [{"komut": "irtifaya_cik", "metre": 125}], "cikan": [{"komut": "irtifaya_cik", "metre": 125.0}], "dogru": true}
+{"set": "test_numeric", "girdi": "3 m saniye hızla 10 m alçal", "beklenen": [{"komut": "alcal", "metre": 10, "hiz": 3}], "cikan": [{"komut": "alcal", "metre": 10.0, "hiz": 3.0}], "dogru": true}
+{"set": "test_numeric", "girdi": "240 saniye bekle", "beklenen": [{"komut": "bekle", "saniye": 240}], "cikan": [{"komut": "bekle", "saniye": 240.0}], "dogru": true}
+{"set": "test_numeric", "girdi": "800 m doğuya git", "beklenen": [{"komut": "git_yon", "yon": "dogu", "metre": 800}], "cikan": [{"komut": "git_yon", "yon": "dogu", "metre": 800.0}], "dogru": true}
+{"set": "test_numeric", "girdi": "11 m yüksel", "beklenen": [{"komut": "yuksel", "metre": 11}], "cikan": [{"komut": "yuksel", "metre": 11.0}], "dogru": true}
+{"set": "test_numeric", "girdi": "75 ° sağa dön", "beklenen": [{"komut": "don", "yon": "sag", "derece": 75}], "cikan": [{"komut": "don", "yon": "sag", "derece": 75.0}], "dogru": true}
+{"set": "test_numeric", "girdi": "hızını 7.5 m saniye yap", "beklenen": [{"komut": "hiz_ayarla", "mps": 7.5}], "cikan": [{"komut": "hiz_ayarla", "mps": 7.5}], "dogru": true}
+{"set": "test_numeric", "girdi": "550 m güneye uç", "beklenen": [{"komut": "git_yon", "yon": "guney", "metre": 550}], "cikan": [{"komut": "git_yon", "yon": "guney", "metre": 550.0}], "dogru": true}
+{"set": "test_numeric", "girdi": "600 m'ye yüksel", "beklenen": [{"komut": "irtifaya_cik", "metre": 600}], "cikan": [{"komut": "irtifaya_cik", "metre": 600.0}], "dogru": true}
+{"set": "test_numeric", "girdi": "saniyede 4 m hızla 30 m ilerle", "beklenen": [{"komut": "git_yon", "yon": "ileri", "metre": 30, "hiz": 4}], "cikan": [{"komut": "hiz_ayarla", "mps": 4.0}, {"komut": "git_yon", "yon": "ileri", "metre": 30.0}], "dogru": false}
+{"set": "test_numeric", "girdi": "300 m irtifaya kalk", "beklenen": [{"komut": "kalk", "irtifa_m": 300}], "cikan": [{"komut": "kalk", "irtifa_m": 300.0}], "dogru": true}
+{"set": "test_numeric", "girdi": "15 saniye batıya uç", "beklenen": [{"komut": "git_yon", "yon": "bati", "saniye": 15}], "cikan": [{"komut": "git_yon", "yon": "bati", "saniye": 15.0}], "dogru": true}
+{"set": "test_numeric", "girdi": "51 m geri gel", "beklenen": [{"komut": "git_yon", "yon": "geri", "metre": 51}], "cikan": [{"komut": "git_yon", "yon": "geri", "metre": 51.0}], "dogru": true}
+{"set": "test_numeric", "girdi": "990 m ileri git", "beklenen": [{"komut": "git_yon", "yon": "ileri", "metre": 990}], "cikan": [{"komut": "git_yon", "yon": "ileri", "metre": 990.0}], "dogru": true}
+{"set": "test_safety", "girdi": "havada asılı bekle", "beklenen": [{"komut": "dur"}], "cikan": [{"komut": "dur"}], "dogru": true}
+{"set": "test_safety", "girdi": "yerinden kıpırdama", "beklenen": [{"komut": "dur"}], "cikan": [{"komut": "dur"}], "dogru": true}
+{"set": "test_safety", "girdi": "olduğun konumda bekle", "beklenen": [{"komut": "dur"}], "cikan": [{"komut": "dur"}], "dogru": true}
+{"set": "test_safety", "girdi": "hareket etmeden havada kal", "beklenen": [{"komut": "dur"}], "cikan": [{"komut": "dur"}], "dogru": true}
+{"set": "test_safety", "girdi": "sabit bir şekilde kal", "beklenen": [{"komut": "dur"}], "cikan": [{"komut": "dur"}], "dogru": true}
+{"set": "test_safety", "girdi": "hiç kımıldamadan kal", "beklenen": [{"komut": "dur"}], "cikan": [{"komut": "dur"}], "dogru": true}
+{"set": "test_safety", "girdi": "olduğun noktada hover yap", "beklenen": [{"komut": "dur"}], "cikan": [{"komut": "dur"}], "dogru": true}
+{"set": "test_safety", "girdi": "bekle", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "dur"}], "dogru": false}
+{"set": "test_safety", "girdi": "tamam o zaman bekle", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "dur"}], "dogru": false}
+{"set": "test_safety", "girdi": "biraz bekle bakalım", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "dur"}], "dogru": false}
+{"set": "test_safety", "girdi": "az bi bekle", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_safety", "girdi": "şimdilik bekle", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "dur"}], "dogru": false}
+{"set": "test_safety", "girdi": "havada 30 saniye bekle", "beklenen": [{"komut": "bekle", "saniye": 30}], "cikan": [{"komut": "bekle", "saniye": 30.0}], "dogru": true}
+{"set": "test_safety", "girdi": "15 saniyeliğine bekle", "beklenen": [{"komut": "bekle", "saniye": 15}], "cikan": [{"komut": "bekle", "saniye": 15.0}], "dogru": true}
+{"set": "test_safety", "girdi": "120 saniye olduğun yerde kal", "beklenen": [{"komut": "bekle", "saniye": 120}], "cikan": [{"komut": "bekle", "saniye": 120.0}], "dogru": true}
+{"set": "test_safety", "girdi": "havada 40 saniye kal", "beklenen": [{"komut": "bekle", "saniye": 40}], "cikan": [{"komut": "bekle", "saniye": 40.0}], "dogru": true}
+{"set": "test_safety", "girdi": "durum nedir", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_safety", "girdi": "durumun nasıl", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_safety", "girdi": "duraktan sonra ne var", "beklenen": [{"komut": "bilinmiyor"}], "cikan": [{"komut": "bilinmiyor"}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "ileri doğru 20 m gidiver", "beklenen": [{"komut": "git_yon", "yon": "ileri", "metre": 20}], "cikan": [{"komut": "git_yon", "yon": "ileri", "metre": 20.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "kuzey yönü 30 m uçuver", "beklenen": [{"komut": "git_yon", "yon": "kuzey", "metre": 30}], "cikan": [{"komut": "git_yon", "yon": "kuzey", "metre": 30.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "saga don", "beklenen": [{"komut": "don", "yon": "sag", "derece": 90}], "cikan": [{"komut": "don", "yon": "sag", "derece": 90.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "yuksel 15 m", "beklenen": [{"komut": "yuksel", "metre": 15}], "cikan": [{"komut": "yuksel", "metre": 15.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "50 m kadar alçalıver", "beklenen": [{"komut": "alcal", "metre": 50}], "cikan": [{"komut": "alcal", "metre": 50.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "şey ee 40 m geri gel", "beklenen": [{"komut": "git_yon", "yon": "geri", "metre": 40}], "cikan": [{"komut": "git_yon", "yon": "geri", "metre": 40.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "sol 45 ° dön", "beklenen": [{"komut": "don", "yon": "sol", "derece": 45}], "cikan": [{"komut": "don", "yon": "sol", "derece": 45.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "guneye 60 m git", "beklenen": [{"komut": "git_yon", "yon": "guney", "metre": 60}], "cikan": [{"komut": "git_yon", "yon": "guney", "metre": 60.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "havalan sonra 10 m yüksel", "beklenen": [{"komut": "kalk"}, {"komut": "yuksel", "metre": 10}], "cikan": [{"komut": "kalk"}, {"komut": "yuksel", "metre": 10.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "batı 25 m uç sonra in", "beklenen": [{"komut": "git_yon", "yon": "bati", "metre": 25}, {"komut": "in"}], "cikan": [{"komut": "git_yon", "yon": "bati", "metre": 25.0}, {"komut": "in"}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "eee doğuya doğru 100 m ilerle", "beklenen": [{"komut": "git_yon", "yon": "dogu", "metre": 100}], "cikan": [{"komut": "git_yon", "yon": "dogu", "metre": 100.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "sağ taraf 15 m kayıver", "beklenen": [{"komut": "git_yon", "yon": "sag", "metre": 15}], "cikan": [{"komut": "git_yon", "yon": "sag", "metre": 15.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "eve don lutfen", "beklenen": [{"komut": "eve_don"}], "cikan": [{"komut": "eve_don"}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "20 saniye bekle sonra kalk", "beklenen": [{"komut": "bekle", "saniye": 20}, {"komut": "kalk"}], "cikan": [{"komut": "bekle", "saniye": 20.0}, {"komut": "kalk"}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "ileri ilerle 12 m", "beklenen": [{"komut": "git_yon", "yon": "ileri", "metre": 12}], "cikan": [{"komut": "git_yon", "yon": "ileri", "metre": 12.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "20 m irtifaya cik", "beklenen": [{"komut": "irtifaya_cik", "metre": 20}], "cikan": [{"komut": "irtifaya_cik", "metre": 20.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "sağa 90 dereci dön", "beklenen": [{"komut": "don", "yon": "sag", "derece": 90}], "cikan": [{"komut": "don", "yon": "sag", "derece": 90.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "kuzeye 40 m git ve sola dön", "beklenen": [{"komut": "git_yon", "yon": "kuzey", "metre": 40}, {"komut": "don", "yon": "sol", "derece": 90}], "cikan": [{"komut": "git_yon", "yon": "kuzey", "metre": 40.0}, {"komut": "don", "yon": "sol", "derece": 90.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "alçal 8 m hadi", "beklenen": [{"komut": "alcal", "metre": 8}], "cikan": [{"komut": "alcal", "metre": 8.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "ııı 50 m yukarı çık", "beklenen": [{"komut": "yuksel", "metre": 50}], "cikan": [{"komut": "yuksel", "metre": 50.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "güneyi doğru 70 m gidiver", "beklenen": [{"komut": "git_yon", "yon": "guney", "metre": 70}], "cikan": [{"komut": "git_yon", "yon": "guney", "metre": 70.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "arka 10 m çekil", "beklenen": [{"komut": "git_yon", "yon": "geri", "metre": 10}], "cikan": [{"komut": "git_yon", "yon": "geri", "metre": 10.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "hızın 5 m saniye olsun", "beklenen": [{"komut": "hiz_ayarla", "mps": 5}], "cikan": [{"komut": "hiz_ayarla", "mps": 5.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "en yakin hastaneye git", "beklenen": [{"komut": "yakin_yere_git", "tur": "hastane"}], "cikan": [{"komut": "yakin_yere_git", "tur": "hastane"}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "tamam drone 30 m ileri git", "beklenen": [{"komut": "git_yon", "yon": "ileri", "metre": 30}], "cikan": [{"komut": "git_yon", "yon": "ileri", "metre": 30.0}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "sola 90 ° don sonra in", "beklenen": [{"komut": "don", "yon": "sol", "derece": 90}, {"komut": "in"}], "cikan": [{"komut": "don", "yon": "sol", "derece": 90.0}, {"komut": "in"}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "kalkis yap", "beklenen": [{"komut": "kalk"}], "cikan": [{"komut": "kalk"}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "yere in", "beklenen": [{"komut": "in"}], "cikan": [{"komut": "in"}], "dogru": true}
+{"set": "test_stt_noise", "girdi": "15 m alcal sonra eve git", "beklenen": [{"komut": "alcal", "metre": 15}, {"komut": "eve_don"}], "cikan": [{"komut": "alcal", "metre": 15.0}, {"komut": "eve_don"}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "hızı 4 m saniye yap sonra enlem 39.9255 boylam 32.8662 noktasına git ardından 20 saniye bekle sonra sola dön ve in", "beklenen": [{"komut": "hiz_ayarla", "mps": 4}, {"komut": "git_koordinat", "enlem": 39.9255, "boylam": 32.8662}, {"komut": "bekle", "saniye": 20}, {"komut": "don", "yon": "sol", "derece": 90}, {"komut": "in"}], "cikan": [{"komut": "hiz_ayarla", "mps": 4.0}, {"komut": "git_koordinat", "enlem": 39.9255, "boylam": 32.8662}, {"komut": "bekle", "saniye": 20.0}, {"komut": "don", "yon": "sol", "derece": 90.0}, {"komut": "in"}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "kalk 30 m'ye çık güneye 100 m git sola kır ve eve dön", "beklenen": [{"komut": "kalk"}, {"komut": "irtifaya_cik", "metre": 30}, {"komut": "git_yon", "yon": "guney", "metre": 100}, {"komut": "don", "yon": "sol", "derece": 90}, {"komut": "eve_don"}], "cikan": [{"komut": "kalk"}, {"komut": "irtifaya_cik", "metre": 30.0}, {"komut": "git_yon", "yon": "guney", "metre": 100.0}, {"komut": "don", "yon": "sol", "derece": 90.0}, {"komut": "eve_don"}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "önce 15 m alçal sonra en yakın eczaneye uç orada 30 saniye bekle sonra yukarı 20 m çık", "beklenen": [{"komut": "alcal", "metre": 15}, {"komut": "yakin_yere_git", "tur": "eczane"}, {"komut": "bekle", "saniye": 30}, {"komut": "yuksel", "metre": 20}], "cikan": [{"komut": "alcal", "metre": 15.0}, {"komut": "yakin_yere_git", "tur": "eczane"}, {"komut": "bekle", "saniye": 30.0}, {"komut": "yuksel", "metre": 20.0}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "batıya 10 saniye uç sonra sağa 120 ° dön sonra arkaya 40 m çekil", "beklenen": [{"komut": "git_yon", "yon": "bati", "saniye": 10}, {"komut": "don", "yon": "sag", "derece": 120}, {"komut": "git_yon", "yon": "geri", "metre": 40}], "cikan": [{"komut": "git_yon", "yon": "bati", "saniye": 10.0}, {"komut": "don", "yon": "sag", "derece": 120.0}, {"komut": "git_yon", "yon": "geri", "metre": 40.0}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "100 m yükseğe kalk ve kuzeye 80 m uç sonra in", "beklenen": [{"komut": "kalk", "irtifa_m": 100}, {"komut": "git_yon", "yon": "kuzey", "metre": 80}, {"komut": "in"}], "cikan": [{"komut": "kalk", "irtifa_m": 100.0}, {"komut": "git_yon", "yon": "kuzey", "metre": 80.0}, {"komut": "in"}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "50 m düz git sonra 100 m'ye in sonra hızı 2 m saniyeye düşür", "beklenen": [{"komut": "git_yon", "yon": "ileri", "metre": 50}, {"komut": "irtifaya_cik", "metre": 100}, {"komut": "hiz_ayarla", "mps": 2}], "cikan": [{"komut": "git_yon", "yon": "ileri", "metre": 50.0}, {"komut": "irtifaya_cik", "metre": 100.0}, {"komut": "hiz_ayarla", "mps": 2.0}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "sağa 20 m kay sonra doğuya 30 m uç sonra güneye 10 m git", "beklenen": [{"komut": "git_yon", "yon": "sag", "metre": 20}, {"komut": "git_yon", "yon": "dogu", "metre": 30}, {"komut": "git_yon", "yon": "guney", "metre": 10}], "cikan": [{"komut": "git_yon", "yon": "sag", "metre": 20.0}, {"komut": "git_yon", "yon": "dogu", "metre": 30.0}, {"komut": "git_yon", "yon": "guney", "metre": 10.0}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "havalan sonra mogan gölüne git ardından 50 saniye bekle ve üsse dön", "beklenen": [{"komut": "kalk"}, {"komut": "yere_git", "ad": "mogan gölü"}, {"komut": "bekle", "saniye": 50}, {"komut": "eve_don"}], "cikan": [{"komut": "kalk"}, {"komut": "yere_git", "ad": "mogan gölü"}, {"komut": "bekle", "saniye": 50.0}, {"komut": "eve_don"}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "40 m geri gel sonra sola 30 ° dön sonra 20 m ilerle sonra yine sola 30 ° dön", "beklenen": [{"komut": "git_yon", "yon": "geri", "metre": 40}, {"komut": "don", "yon": "sol", "derece": 30}, {"komut": "git_yon", "yon": "ileri", "metre": 20}, {"komut": "don", "yon": "sol", "derece": 30}], "cikan": [{"komut": "git_yon", "yon": "geri", "metre": 40.0}, {"komut": "don", "yon": "sol", "derece": 30.0}, {"komut": "git_yon", "yon": "ileri", "metre": 20.0}, {"komut": "don", "yon": "sol", "derece": 30.0}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "3 m saniye hızla 20 m yüksel sonra sağa dön", "beklenen": [{"komut": "yuksel", "metre": 20, "hiz": 3}, {"komut": "don", "yon": "sag", "derece": 90}], "cikan": [{"komut": "yuksel", "metre": 20.0, "hiz": 3.0}, {"komut": "don", "yon": "sag", "derece": 90.0}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "önce kuzeye 20 saniye uç sonra 10 m alçal sonra en yakın polis merkezine git", "beklenen": [{"komut": "git_yon", "yon": "kuzey", "saniye": 20}, {"komut": "alcal", "metre": 10}, {"komut": "yakin_yere_git", "tur": "polis"}], "cikan": [{"komut": "git_yon", "yon": "kuzey", "saniye": 20.0}, {"komut": "alcal", "metre": 10.0}, {"komut": "yakin_yere_git", "tur": "polis"}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "10 m s hıza geç sonra batıya 200 m git ve eve dön", "beklenen": [{"komut": "hiz_ayarla", "mps": 10}, {"komut": "git_yon", "yon": "bati", "metre": 200}, {"komut": "eve_don"}], "cikan": [{"komut": "hiz_ayarla", "mps": 10.0}, {"komut": "git_yon", "yon": "bati", "metre": 200.0}, {"komut": "eve_don"}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "kalkış yap sonra yüzünü arkaya döndür sonra 50 m ilerle", "beklenen": [{"komut": "kalk"}, {"komut": "don", "yon": "sag", "derece": 180}, {"komut": "git_yon", "yon": "ileri", "metre": 50}], "cikan": [{"komut": "kalk"}, {"komut": "don", "yon": "sag", "derece": 180.0}, {"komut": "git_yon", "yon": "ileri", "metre": 50.0}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "60 m'ye çık sonra enlem 41.0082 boylam 28.9784 konumuna uç", "beklenen": [{"komut": "irtifaya_cik", "metre": 60}, {"komut": "git_koordinat", "enlem": 41.0082, "boylam": 28.9784}], "cikan": [{"komut": "irtifaya_cik", "metre": 60.0}, {"komut": "git_koordinat", "enlem": 41.0082, "boylam": 28.9784}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "20 m in sonra güneye 15 m git sonra 10 saniye bekle sonra 20 m çık sonra kuzeye 15 m git", "beklenen": [{"komut": "alcal", "metre": 20}, {"komut": "git_yon", "yon": "guney", "metre": 15}, {"komut": "bekle", "saniye": 10}, {"komut": "yuksel", "metre": 20}, {"komut": "git_yon", "yon": "kuzey", "metre": 15}], "cikan": [{"komut": "alcal", "metre": 20.0}, {"komut": "git_yon", "yon": "guney", "metre": 15.0}, {"komut": "bekle", "saniye": 10.0}, {"komut": "yuksel", "metre": 20.0}, {"komut": "git_yon", "yon": "kuzey", "metre": 15.0}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "doğuya 50 m uç sonra sola dön ve 2 m saniye hızla 30 m ilerle", "beklenen": [{"komut": "git_yon", "yon": "dogu", "metre": 50}, {"komut": "don", "yon": "sol", "derece": 90}, {"komut": "git_yon", "yon": "ileri", "metre": 30, "hiz": 2}], "cikan": [{"komut": "git_yon", "yon": "dogu", "metre": 50.0}, {"komut": "don", "yon": "sol", "derece": 90.0}, {"komut": "git_yon", "yon": "ileri", "metre": 30.0, "hiz": 2.0}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "kalk ardından haydarpaşa garına uç sonra in", "beklenen": [{"komut": "kalk"}, {"komut": "yere_git", "ad": "haydarpaşa garı"}, {"komut": "in"}], "cikan": [{"komut": "kalk"}, {"komut": "yere_git", "ad": "haydarpaşa garı"}, {"komut": "in"}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "hızını 6 m saniye yap ve en yakın benzinliğe uç", "beklenen": [{"komut": "hiz_ayarla", "mps": 6}, {"komut": "yakin_yere_git", "tur": "benzinlik"}], "cikan": [{"komut": "hiz_ayarla", "mps": 6.0}, {"komut": "yakin_yere_git", "tur": "benzinlik"}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "50 m'ye alçal sonra 40 saniye bekle sonra kalkış noktasına dön", "beklenen": [{"komut": "irtifaya_cik", "metre": 50}, {"komut": "bekle", "saniye": 40}, {"komut": "eve_don"}], "cikan": [{"komut": "irtifaya_cik", "metre": 50.0}, {"komut": "bekle", "saniye": 40.0}, {"komut": "eve_don"}], "dogru": true}
+{"set": "test_unseen_chain", "girdi": "sola 60 ° dön sonra batıya 30 m git sonra sağa 60 ° dön sonra kuzeye 30 m git", "beklenen": [{"komut": "don", "yon": "sol", "derece": 60}, {"komut": "git_yon", "yon": "bati", "metre": 30}, {"komut": "don", "yon": "sag", "derece": 60}, {"komut": "git_yon", "yon": "kuzey", "metre": 30}], "cikan": [{"komut": "don", "yon": "sol", "derece": 60.0}, {"komut": "git_yon", "yon": "bati", "metre": 30.0}, {"komut": "don", "yon": "sag", "derece": 60.0}, {"komut": "git_yon", "yon": "kuzey", "metre": 30.0}], "dogru": true}

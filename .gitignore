@@ -48,3 +48,6 @@ secrets*
 # QR üretici paketi (./baslat.sh qr-kur)
 .qr_venv/
 logs/
+
+# LLM testi: model sunucusu günlükleri
+llm/test_ajani/**/sunucu_*.log

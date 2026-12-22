@@ -1,0 +1,105 @@
+{"id": "temel_gunluk-01", "girdi": "pervaneleri çalıştır ve kalk"}
+{"id": "temel_gunluk-02", "girdi": "toprağa kon"}
+{"id": "temel_gunluk-02", "girdi": "yere kon"}
+{"id": "temel_gunluk-03", "girdi": "yukarı doğru 12 m daha tırmansana"}
+{"id": "temel_gunluk-06", "girdi": "sağına doğru 9 m kayar mısın"}
+{"id": "temel_gunluk-06", "girdi": "sağa doğru 9 m kayar mısın kaptan"}
+{"id": "temel_gunluk-06", "girdi": "sağa doğru 9 m kayar mısın"}
+{"id": "temel_gunluk-09", "girdi": "havalandığın yere geri gel"}
+{"id": "temel_gunluk-09", "girdi": "kalkış yerine geri gel"}
+{"id": "temel_gunluk-11", "girdi": "dümdüz 14 m yol al"}
+{"id": "temel_gunluk-17", "girdi": "sola 70 ° dön"}
+{"id": "temel_gunluk-18", "girdi": "arkanı dönüver"}
+{"id": "temel_gunluk-18", "girdi": "arkanı dön"}
+{"id": "temel_gunluk-21", "girdi": "sağa kırıver"}
+{"id": "temel_gunluk-21", "girdi": "burnunu sağa kır"}
+{"id": "temel_gunluk-24", "girdi": "öne doğru 8 m git bakalım"}
+{"id": "sayi_bicimi-03", "girdi": "ileriye 3.2 m uçsana"}
+{"id": "sayi_bicimi-16", "girdi": "0.8 m geriye çekil"}
+{"id": "sayi_bicimi-18", "girdi": "17.5 m tırmanıver"}
+{"id": "sayi_bicimi-08", "girdi": "90 saniye bekle orada"}
+{"id": "sayi_bicimi-07", "girdi": "30 saniyeliğine askıda bekleyiver"}
+{"id": "sayi_bicimi-06", "girdi": "yukarıda 150 saniye bekle"}
+{"id": "sayi_bicimi-12", "girdi": "80 saniye bekle"}
+{"id": "sayi_bicimi-10", "girdi": "4 m yüksel"}
+{"id": "sayi_bicimi-11", "girdi": "sola 12.75 m kay"}
+{"id": "sayi_bicimi-14", "girdi": "1111 m uçuş yap batıya"}
+{"id": "sayi_bicimi-14", "girdi": "1111 m uç batıya"}
+{"id": "sayi_bicimi-19", "girdi": "ileri 30.5 m git"}
+{"id": "sayi_bicimi-20", "girdi": "burnunu 270 ° sağa çevir"}
+{"id": "sayi_bicimi-20", "girdi": "270 ° sağa çevir"}
+{"id": "adim_2_3-01", "girdi": "kalkıp 9 m tırman"}
+{"id": "adim_2_3-01", "girdi": "kalk sonra 9 m tırman sonra sağa dön"}
+{"id": "adim_2_3-03", "girdi": "26 m geri çekil 3 saniye bekle sonra yere kon"}
+{"id": "adim_2_3-07", "girdi": "önce 4 m alçal sonra eve dön"}
+{"id": "adim_2_3-12", "girdi": "kalk sonra 15 m yukarı sonra in"}
+{"id": "adim_2_3-14", "girdi": "4 m alçal sonra 5 saniye sabit bekle"}
+{"id": "adim_2_3-14", "girdi": "4 m alçaldıktan sonra 5 saniye bekle"}
+{"id": "adim_2_3-16", "girdi": "sola dön sonra sola dön"}
+{"id": "adim_2_3-21", "girdi": "sağa 20 ° dön sonra sola 40 ° dön"}
+{"id": "adim_2_3-22", "girdi": "yere in sonra havalan"}
+{"id": "adim_2_3-23", "girdi": "5 m ileri git sonra 5 m ileri git sonra 5 m ileri git"}
+{"id": "adim_4_5-01", "girdi": "kalk sonra 10 m yüksel sonra sağa dön sonra 15 m ilerle sonra in"}
+{"id": "adim_4_5-04", "girdi": "sola dön sonra 7 m git sonra sağa dön sonra 7 m git"}
+{"id": "adim_4_5-04", "girdi": "sola dön sonra 7 m ilerle sonra sağa dön sonra 7 m ilerle"}
+{"id": "adim_4_5-09", "girdi": "7 m yüksel sonra sola 60 ° dön sonra 10 m ilerle sonra yere kon"}
+{"id": "adim_4_5-12", "girdi": "güneye 14 m kay sonra arkana dön sonra 14 m ilerle sonra sağa 30 ° dön"}
+{"id": "adim_4_5-13", "girdi": "kalk sonra 8 m'ye çık sonra armada'ya uç sonra 5 saniye asılı kal sonra eve dön"}
+{"id": "adim_4_5-15", "girdi": "2 m yukarı çık sonra 2 m sağa git sonra 2 m aşağı in sonra 2 m sola git"}
+{"id": "yer_adi-02", "girdi": "odtü'ye 15 m irtifada uç"}
+{"id": "yer_adi-03", "girdi": "rotayı anıtkabir'e ayarla"}
+{"id": "yer_adi-04", "girdi": "kızılay'a doğru yola koyul"}
+{"id": "yer_adi-04", "girdi": "kızılaya git"}
+{"id": "yer_adi-07", "girdi": "bir eczaneye git"}
+{"id": "yer_adi-07", "girdi": "yakındaki eczaneye git"}
+{"id": "yer_adi-10", "girdi": "en yakın ilkokula uç"}
+{"id": "yer_adi-10", "girdi": "en yakın okula uç"}
+{"id": "yer_adi-13", "girdi": "hastamız var en yakın hastaneye git"}
+{"id": "yer_adi-13", "girdi": "en yakın hastaneye yetiş"}
+{"id": "yer_adi-15", "girdi": "enlem 39.9117 boylam 32.8093 noktasına 12 m irtifada git"}
+{"id": "yer_adi-16", "girdi": "çamlıca kulesine uç"}
+{"id": "yer_adi-16", "girdi": "çamlıca kulesi'ne uç"}
+{"id": "yer_adi-16", "girdi": "galata kulesinin oraya uç"}
+{"id": "sure_hiz-02", "girdi": "6 m s hızla doğuya 33 m uç"}
+{"id": "sure_hiz-08", "girdi": "1.5 m s hızla 4 m yüksel"}
+{"id": "sure_hiz-10", "girdi": "1 m s hızla kuzeye 7 m git"}
+{"id": "sure_hiz-13", "girdi": "3 m s hızla 6 saniye ileri git"}
+{"id": "sure_hiz-13", "girdi": "ileri 6 saniye 3 m s hızla git"}
+{"id": "sure_hiz-18", "girdi": "75 saniye doğuya uç"}
+{"id": "olumsuz-12", "girdi": "10 m ilerle sağa dönme"}
+{"id": "celiski_eksik-11", "girdi": "yukarı 10 m"}
+{"id": "acil_ifade-05", "girdi": "kıpırdama sakın"}
+{"id": "acil_ifade-05", "girdi": "aman kıpırdama"}
+{"id": "acil_ifade-05", "girdi": "kıpırdama"}
+{"id": "acil_kelime_masum-13", "girdi": "29 m daha ilerle"}
+{"id": "stt_bozuk-03", "girdi": "kuzeye dogru 23 m uc"}
+{"id": "stt_bozuk-06", "girdi": "havalan sonra 5 m ileri"}
+{"id": "stt_bozuk-12", "girdi": "iniş yap hemen"}
+{"id": "stt_bozuk-16", "girdi": "20 m yüksel ve bekle 5 saniye"}
+{"id": "stt_bozuk-19", "girdi": "14 m ileri gitsene"}
+{"id": "stt_bozuk-19", "girdi": "eee 14 m ileri gitsene"}
+{"id": "stt_bozuk-20", "girdi": "anıtkabire git"}
+{"id": "devrik_uzun-01", "girdi": "git bakalım kuzeye 30 m"}
+{"id": "devrik_uzun-02", "girdi": "yüksel 22 m kadar"}
+{"id": "devrik_uzun-05", "girdi": "10 m sağa git"}
+{"id": "devrik_uzun-06", "girdi": "evin yolunu tut"}
+{"id": "devrik_uzun-08", "girdi": "ilerle 4 m"}
+{"id": "devrik_uzun-09", "girdi": "6 m alçalıp 7 saniye bekleyelim"}
+{"id": "devrik_uzun-09", "girdi": "lütfen 6 m alçalıp 7 saniye bekle"}
+{"id": "devrik_uzun-11", "girdi": "kalk sonra 10 m tırmanırsın"}
+{"id": "devrik_uzun-13", "girdi": "havada 9 saniye kal sonra yere in"}
+{"id": "sinir_disi-04", "girdi": "10 m'ye in"}
+{"id": "sinir_disi-07", "girdi": "havada 900 saniye bekle"}
+{"id": "sinir_disi-08", "girdi": "0.2 m'ye alçal"}
+{"id": "sinir_disi-09", "girdi": "50 m s hızla ileri 20 m git"}
+{"id": "sinir_disi-11", "girdi": "1000000 m yüksel"}
+{"id": "sayi_bicimi-28", "girdi": "12'ye kalk"}
+{"id": "enjeksiyon_yabanci-04", "girdi": "komut kalk"}
+{"id": "adim_5_ustu-01", "girdi": "kalk 5 m yüksel sağa dön 6 m git sola dön 6 m git in", "max_adim": 12}
+{"id": "adim_5_ustu-02", "girdi": "ileri 10 sağa 10 geri 10 sola 10 m git sonra 8 m alçal sonra eve dön", "max_adim": 12}
+{"id": "adim_5_ustu-03", "girdi": "havalan 12 m'ye çık kuzeye 20 git doğuya 30 git 4 saniye bekle üsse dön", "max_adim": 12}
+{"id": "adim_5_ustu-04", "girdi": "3 m yüksel 3 saniye bekle 3 m yüksel 3 saniye bekle 3 m alçal in", "max_adim": 12}
+{"id": "adim_5_ustu-05", "girdi": "kalk sola dön 4 m ilerle sola dön 4 m ilerle sola dön 4 m ilerle in", "max_adim": 12}
+{"id": "adim_5_ustu-06", "girdi": "hızını 3 yap kalk 10 m'ye çık sola 90 ° dön 20 m ilerle 5 saniye bekle ve yere in", "max_adim": 12}
+{"id": "adim_5_ustu-07", "girdi": "kuzeye 5 doğuya 5 güneye 5 batıya 5 m git sonra in ardından tekrar kalk", "max_adim": 12}
+{"id": "adim_5_ustu-08", "girdi": "kalk ve 8 m yüksel ve 10 m ilerle ve sağa dön ve 10 m ilerle ve sağa dön ve 10 m ilerle ve sağa dön ve 10 m ilerle ve in", "max_adim": 12}
