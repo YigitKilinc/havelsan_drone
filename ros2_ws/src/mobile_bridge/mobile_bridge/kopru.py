@@ -18,7 +18,7 @@ from typing import Any, Callable, Dict, List, Optional, Protocol, Tuple
 
 from mobile_bridge.protokol import (
     DURGUN_DURUMLAR, ORNEK_BAYT, ORNEKLEME_HZ, PROTOKOL_SURUMU, RED_DURUMLARI, YURUTME_DURUMLARI,
-    adimlar_aciklamasi, json_coz, json_yaz, ses_parcasi_coz,
+    adimlar_aciklamasi, adimlar_yapiliyor, json_coz, json_yaz, okunur_mesaj, ses_parcasi_coz,
 )
 
 ACIL_METIN = 'ACİL DUR (telsiz)'  # köprünün kendi 'dur' mesajını tanımak için
@@ -808,8 +808,8 @@ class Kopru:
         """parser'ın /drone/command'a yayınladığı liste; isteğe KİMLİĞİYLE bağlanır (sırayla değil)"""
         if metin == ACIL_METIN:
             return
-        alanlar = dict(adimlar=adimlar, aciklama=adimlar_aciklamasi(adimlar), kaynak=kaynak,
-                       metin=metin, kuyruga_ekle=kuyruga_ekle)
+        alanlar = dict(adimlar=adimlar, aciklama=adimlar_aciklamasi(adimlar),
+                       sesli=adimlar_yapiliyor(adimlar), kaynak=kaynak, metin=metin, kuyruga_ekle=kuyruga_ekle)
         tur = self.aktif
         if istek_id and tur is not None and tur.istek_id == istek_id and tur.asama == 'komut':
             tur.zaman_asimi.cancel()
@@ -826,6 +826,7 @@ class Kopru:
         """/drone/feedback (executor, parser, harita_node). Kimlikliyse yalnızca o isteğe bağlanır."""
         if mesaj.startswith('Komut işlendi'):  # parser'ın "yayınladım" bilgisi: 'komut' zaten gitti
             return
+        mesaj = okunur_mesaj(mesaj)
         tur = self.aktif
         if istek_id and (tur is None or tur.istek_id != istek_id) and durum != 'ACIL_DURDURULDU':
             # eski / iptal edilmiş / başka kaynaktan bir isteğin geri bildirimi: aktif isteğe YAZILMAZ
@@ -864,7 +865,9 @@ class Kopru:
         if tur.bitis is not None:
             tur.bitis.cancel()
             tur.bitis = None
-        self._yolla(tur.oturum, 'geri_bildirim', id=tur.id, durum=yeni, mesaj=mesaj)
+        # adım başlarken gelen teknik satır ekranda görünür, sesli okunmaz ('sesli' cümlesi zaten söylendi)
+        ek = {'sessiz': True} if durum in YURUTME_DURUMLARI else {}
+        self._yolla(tur.oturum, 'geri_bildirim', id=tur.id, durum=yeni, mesaj=mesaj, **ek)
         if durum in DURGUN_DURUMLAR:
             # sırada başka adım yoksa executor bir süre susar: tur biter
             tur.bitis = asyncio.get_running_loop().call_later(

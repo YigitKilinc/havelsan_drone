@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
@@ -14,6 +15,8 @@ class CihazGeriBildirimci implements GeriBildirimci {
     _tts.setLanguage('tr-TR');
     _tts.setSpeechRate(0.55);
     _tts.awaitSpeakCompletion(false);
+    // Android varsayılanı, okuma sürerken gelen cümleyi atar; 1 = sıraya ekle (iOS zaten sıraya ekler)
+    if (defaultTargetPlatform == TargetPlatform.android) _tts.setQueueMode(1);
   }
 
   final FlutterTts _tts = FlutterTts();

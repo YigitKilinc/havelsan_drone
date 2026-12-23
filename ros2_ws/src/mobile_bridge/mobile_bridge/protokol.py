@@ -3,6 +3,7 @@
 """protokol.py: telsiz protokolü, sürüm 1 (telefon: mobil/lib/protokol/mesajlar.dart)"""
 
 import json
+import re
 import struct
 from typing import Any, Dict, Iterable, Optional, Tuple
 
@@ -77,6 +78,50 @@ def adim_aciklamasi(a: Dict[str, Any]) -> str:
 
 def adimlar_aciklamasi(adimlar: Iterable[Dict[str, Any]]) -> str:
     return ' → '.join(adim_aciklamasi(a) for a in adimlar)
+
+
+# sesli okuma (telefon): ekrandaki teknik metnin yerine söylenecek doğal cümleler
+def adim_yapiliyor(a: Dict[str, Any]) -> str:
+    """DroneCommand alanlarından söylenecek cümle parçası ('10 metre yükseliyor')"""
+    k = a.get('komut', '')
+    yon = _YONLER.get(a.get('yon', ''), a.get('yon', ''))
+    metre = f"{_sayi(a.get('metre'))} metre"
+    derece = float(a.get('derece') or 0.0)
+    return {
+        'kalk': lambda: f'{metre} yüksekliğe kalkıyor' if a.get('metre') else 'kalkıyor',
+        'in': lambda: 'iniyor',
+        'yuksel': lambda: f'{metre} yükseliyor',
+        'alcal': lambda: f'{metre} alçalıyor',
+        'irtifaya_cik': lambda: f'{metre} irtifaya gidiyor',
+        'git_yon': lambda: (f'{yon} {metre} gidiyor' if a.get('metre')
+                            else f"{yon} {_sayi(a.get('saniye'))} saniye gidiyor"),
+        'don': lambda: f"{'sola' if derece < 0 or a.get('yon') == 'sol' else 'sağa'} {_sayi(abs(derece))} derece dönüyor",
+        'git_koordinat': lambda: 'verilen koordinata gidiyor',
+        'yakin_yere_git': lambda: f"en yakın {a.get('tur', '?')} noktasına gidiyor",
+        'yere_git': lambda: f"{a.get('ad', '?')} konumuna gidiyor",
+        'bekle': lambda: f"{_sayi(a.get('saniye'))} saniye bekliyor",
+        'hiz_ayarla': lambda: f"hızını saniyede {_sayi(a.get('hiz') or a.get('metre'))} metre yapıyor",
+        'eve_don': lambda: 'eve dönüyor',
+        'dur': lambda: 'duruyor',
+    }.get(k, lambda: 'komutu uyguluyor')()
+
+
+def adimlar_yapiliyor(adimlar: Iterable[Dict[str, Any]]) -> str:
+    parcalar = [adim_yapiliyor(a) for a in adimlar]
+    return 'Drone ' + ', ardından '.join(parcalar) + '.' if parcalar else ''
+
+
+_BITEN_ADIM = re.compile(r"^'(\w+)' adımı tamamlandı\.$")
+_BITTI = {'kalk': 'Drone kalkışı tamamladı.', 'yuksel': 'Drone yükseldi.', 'alcal': 'Drone alçaldı.',
+          'irtifaya_cik': 'Drone istenen irtifaya ulaştı.', 'git_yon': 'Drone hedefe ulaştı.',
+          'don': 'Drone döndü.', 'git_koordinat': 'Drone hedefe ulaştı.',
+          'yakin_yere_git': 'Drone hedefe ulaştı.'}
+
+
+def okunur_mesaj(mesaj: str) -> str:
+    """yürütücünün "'git_yon' adımı tamamlandı." bilgisini söylenebilir cümleye çevirir; gerisi aynen"""
+    m = _BITEN_ADIM.match(mesaj)
+    return _BITTI.get(m.group(1).lower(), mesaj) if m else mesaj
 
 
 # DroneCommand -> sözlük (yalnızca dolu alanlar)

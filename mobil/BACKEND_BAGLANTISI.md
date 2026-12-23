@@ -42,7 +42,7 @@ açılınca değişmez (token değişir, sabit token için `token:=...`).
 | Telefon → köprü | Köprü → telefon |
 |---|---|
 | `merhaba {surum, token, rol}` | `hos_geldin {rol, operator, kullanici, yetki, yer_stt, ...}` / `hata {kod: yetkisiz}` |
-| `metin {id, metin, kaynak}` | `komut {id, aciklama}` → `geri_bildirim {id, durum, mesaj}` |
+| `metin {id, metin, kaynak}` | `komut {id, aciklama, sesli}` → `geri_bildirim {id, durum, mesaj, sessiz?}` (`sesli`: okunacak cümle; `sessiz: true`: yalnızca ekranda) |
 | `ptt_basla {id, yalnizca_stt}` + ikili ses + `ptt_bitti` | `isleniyor` → `duyuldu {id, metin}` / `anlasilmadi` |
 | `acil_dur` | `geri_bildirim {acil: true, durum: acil_dur \| hata}` |
 | `ping {t}` (1 sn'de bir) | `pong {t}` |

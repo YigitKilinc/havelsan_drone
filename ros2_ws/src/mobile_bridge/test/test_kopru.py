@@ -14,7 +14,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from mobile_bridge.kopru import ACIL_METIN, Kopru  # noqa: E402
-from mobile_bridge.protokol import adimlar_aciklamasi, ses_parcasi_coz  # noqa: E402
+from mobile_bridge.protokol import adimlar_aciklamasi, adimlar_yapiliyor, okunur_mesaj, ses_parcasi_coz  # noqa: E402
 from mobile_bridge.tls import parmak_izi, sertifika_uret, sunucu_baglami  # noqa: E402
 from mobile_bridge.ws import kabul_anahtari, sunucu_baslat  # noqa: E402
 
@@ -289,12 +289,14 @@ def test_metin_komut_yurutme_tamamlandi():
         parser_cevabi(kopru, ros, [{'komut': 'git_yon', 'yon': 'kuzey', 'metre': 50.0}], 'kuzey 50 m git', 'hizli_yol', False)
         k = await t.al()
         assert k['tip'] == 'komut' and k['id'] == 7 and k['aciklama'] == 'kuzeye 50 m git'
+        assert k['sesli'] == 'Drone kuzeye 50 metre gidiyor.'  # telefon bunu okur
         geri_bildirim(kopru, ros, 'YURUTULUYOR', 'Komut işlendi (hizli_yol): 1 adım.')
         geri_bildirim(kopru, ros, 'YURUTULUYOR', 'kuzey yönünde 50.0 m ilerleniyor.')
         assert (await t.al()) == {'tip': 'geri_bildirim', 'id': 7, 'durum': 'yurutuyor',
-                                  'mesaj': 'kuzey yönünde 50.0 m ilerleniyor.'}
+                                  'mesaj': 'kuzey yönünde 50.0 m ilerleniyor.', 'sessiz': True}
         geri_bildirim(kopru, ros, 'HAVADA', "'git_yon' adımı tamamlandı.")
-        assert (await t.al())['durum'] == 'yurutuyor'
+        assert (await t.al()) == {'tip': 'geri_bildirim', 'id': 7, 'durum': 'yurutuyor',
+                                  'mesaj': 'Drone hedefe ulaştı.'}  # sessiz yok: okunur
         assert (await t.al()) == {'tip': 'geri_bildirim', 'id': 7, 'durum': 'tamamlandi', 'mesaj': ''}
         assert kopru.aktif is None
     calistir(s)
@@ -513,6 +515,24 @@ def test_aciklama_ve_ses_parcasi():
     assert ses_parcasi_coz(struct.pack('<II', 7, 3) + b'\x01\x00') == (7, 3, b'\x01\x00')
     assert ses_parcasi_coz(b'\x00\x01') is None
     assert ses_parcasi_coz(struct.pack('<II', 7, 3) + b'\x01') is None  # tek bayt pcm
+
+
+def test_sesli_cumleler():
+    assert adimlar_yapiliyor([{'komut': 'kalk', 'metre': 3.0}, {'komut': 'don', 'derece': -45.0},
+                              {'komut': 'git_yon', 'yon': 'sag', 'metre': 2.5}, {'komut': 'eve_don'}]) == \
+        'Drone 3 metre yüksekliğe kalkıyor, ardından sola 45 derece dönüyor, ' \
+        'ardından sağa 2.5 metre gidiyor, ardından eve dönüyor.'
+    assert adimlar_yapiliyor([{'komut': 'kalk'}]) == 'Drone kalkıyor.'
+    assert adimlar_yapiliyor([{'komut': 'don', 'yon': 'sol', 'derece': 90.0}]) == 'Drone sola 90 derece dönüyor.'
+    assert adimlar_yapiliyor([{'komut': 'git_yon', 'yon': 'ileri', 'saniye': 5.0}]) == 'Drone ileri 5 saniye gidiyor.'
+    assert adimlar_yapiliyor([]) == ''
+    # parser'ın üretebildiği her komutun bir cümlesi var
+    for k in ('kalk', 'in', 'yuksel', 'alcal', 'irtifaya_cik', 'git_yon', 'don', 'git_koordinat',
+              'yakin_yere_git', 'yere_git', 'bekle', 'hiz_ayarla', 'eve_don', 'dur'):
+        assert 'komutu uyguluyor' not in adimlar_yapiliyor([{'komut': k}]), k
+    assert okunur_mesaj("'yuksel' adımı tamamlandı.") == 'Drone yükseldi.'
+    assert okunur_mesaj("'bilinmeyen' adımı tamamlandı.") == "'bilinmeyen' adımı tamamlandı."
+    assert okunur_mesaj('İniş başarıyla tamamlandı.') == 'İniş başarıyla tamamlandı.'
 
 
 # yönetici: günlük ve kullanıcı yönetimi
