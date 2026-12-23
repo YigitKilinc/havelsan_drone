@@ -7,7 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:drone_voice_control/sohbet/sohbet_ekrani.dart';
 import 'package:drone_voice_control/sohbet/sohbet_kontrolcusu.dart';
 import 'package:drone_voice_control/sohbet/sohbet_modelleri.dart';
+import 'package:drone_voice_control/geri_bildirim/geri_bildirimci.dart';
 import 'package:drone_voice_control/sohbet/sohbet_servisi.dart';
+import 'package:drone_voice_control/sohbet/telsiz_sohbet_servisi.dart';
 
 import 'sahteler.dart';
 
@@ -105,9 +107,10 @@ void main() {
     expect(k2.mesajlar.last.durum, MesajDurumu.tamam);
   });
 
-  test('hata olayı ve durdur', () async {
+  test('hata olayı ve durdur (yalnızca okumayı susturur)', () async {
     final s = SahteServis();
-    final k = kur(s);
+    final g = SahteGeriBildirim();
+    final k = kur(s, g: g);
     k.metin.text = 'a';
     await k.gonder();
     s.akis.add(const HataOlayi('sunucu yok'));
@@ -118,9 +121,11 @@ void main() {
     k.metin.text = 'b';
     await k.gonder();
     expect(k.bekliyor, isTrue);
+    final once = g.susturma;
     await k.durdur();
-    expect(k.bekliyor, isFalse);
-    expect(k.mesajlar.last.durum, MesajDurumu.durduruldu);
+    expect(g.susturma, greaterThan(once)); // yalnızca okuma susar
+    expect(k.bekliyor, isTrue); // komut ve cevap sürer
+    expect(k.mesajlar.last.durum, MesajDurumu.akiyor);
   });
 
   test('internet yoksa cihaz üstü tanıma istenir', () async {
@@ -180,5 +185,164 @@ void main() {
     s.akis.add(const BittiOlayi());
     await pumpEventQueue();
     expect(g.soylenen, isEmpty);
+  });
+
+  testWidgets('sağ üstteki Sesli tiki okumayı açıp kapatır', (tester) async {
+    final s = SahteServis();
+    final k = kur(s);
+    await tester.pumpWidget(MaterialApp(theme: sohbetTemasi(), home: SohbetEkrani(kontrolcu: k)));
+    await tester.pump();
+    expect(k.sesliYanit, isTrue);
+    await tester.tap(find.byKey(const Key('sesliAnahtari')));
+    await tester.pump();
+    expect(k.sesliYanit, isFalse);
+    expect(find.text('Sessiz'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('sesliAnahtari')));
+    await tester.pump();
+    expect(k.sesliYanit, isTrue);
+  });
+
+  testWidgets('öncelikli komut sürerken bile gider, "öncelikli" önekiyle', (tester) async {
+    final s = SahteServis();
+    final k = kur(s);
+    await tester.pumpWidget(MaterialApp(theme: sohbetTemasi(), home: SohbetEkrani(kontrolcu: k)));
+    await tester.pump();
+    k.metin.text = '10 metre yüksel';
+    await k.gonder();
+    expect(s.istekler.last['mesaj'], '10 metre yüksel');
+    expect(k.bekliyor, isTrue);
+
+    k.metin.text = 'dön';
+    unawaited(k.gonder());
+    await tester.pump(); // öncelik kapalı: bekleyen cevap varken gitmez
+    expect(s.istekler.length, 1);
+
+    k.oncelikliDegistir(true);
+    await tester.runAsync(() => k.gonder());
+    expect(s.istekler.last['mesaj'], 'öncelikli dön');
+    expect(k.oncelikli, isFalse); // gönderince kapanır
+    expect(k.mesajlar.where((m) => m.oncelikli).length, 1);
+  });
+
+  testWidgets('mikrofona basınca sesli okuma susar (cevap sürerken de)', (tester) async {
+    final s = SahteServis();
+    final g = SahteGeriBildirim();
+    final k = kur(s, g: g);
+    await tester.pumpWidget(MaterialApp(theme: sohbetTemasi(), home: SohbetEkrani(kontrolcu: k)));
+    await tester.pump();
+    k.metin.text = '10 metre yüksel';
+    await k.gonder();
+    expect(k.bekliyor, isTrue);
+    final once = g.susturma;
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('mikrofon')));
+    });
+    await tester.pump();
+    expect(g.susturma, greaterThan(once));
+    expect(k.dinliyor, isTrue); // okuma susar, dinleme de başlar
+    // dinlerken gelen adım okunmaz (ses mikrofona karışmasın)
+    s.akis.add(const AdimOlayi('10 m yükseldi.'));
+    await tester.pump();
+    expect(g.soylenen, isNot(contains('10 m yükseldi.')));
+  });
+
+  testWidgets('görev adımları sesli okunur: anlaşıldı + 10 m yükseldi, iç bilgi satırı okunmaz', (tester) async {
+    final s = SahteServis();
+    final g = SahteGeriBildirim();
+    final k = kur(s, g: g);
+    await tester.pumpWidget(MaterialApp(theme: sohbetTemasi(), home: SohbetEkrani(kontrolcu: k)));
+    await tester.pump();
+    k.metin.text = '10 metre yüksel';
+    await k.gonder();
+    s.akis.add(const AdimOlayi('Anlaşıldı: 10 m yüksel', duyuru: true));
+    s.akis.add(const AdimOlayi('1 yeni görev adımı kuyruğa alındı.'));
+    s.akis.add(const AdimOlayi('10 m yükseldi.'));
+    await tester.pump();
+    expect(g.soylenen, ['Anlaşıldı: 10 m yüksel', '10 m yükseldi.']);
+  });
+
+  testWidgets('reddedilen komut için "yükseliyor" denmez, yalnızca red okunur', (tester) async {
+    final s = SahteServis();
+    final g = SahteGeriBildirim();
+    final k = kur(s, g: g);
+    await tester.pumpWidget(MaterialApp(theme: sohbetTemasi(), home: SohbetEkrani(kontrolcu: k)));
+    await tester.pump();
+    k.metin.text = '60 metre yüksel';
+    await k.gonder();
+    s.akis.add(const AdimOlayi('Drone 60 metre yükseliyor.', duyuru: true));
+    await tester.pump();
+    expect(g.soylenen, isEmpty); // kabul haberi gelene kadar susar
+    s.akis.add(const HataOlayi('Bu komut uygulanamaz: hedef irtifa 70 metre olurdu, en fazla 50 metre izin var'));
+    await tester.pump();
+    expect(g.soylenen, ['Bu komut uygulanamaz: hedef irtifa 70 metre olurdu, en fazla 50 metre izin var']);
+    expect(k.mesajlar.last.satirlar.first, 'Drone 60 metre yükseliyor.'); // ekranda anlaşılan görünür
+  });
+
+  testWidgets('adım başlarken gelen teknik cümle (sessiz) okunmaz, Drone cümleleri okunur', (tester) async {
+    final s = SahteServis();
+    final g = SahteGeriBildirim();
+    final k = kur(s, g: g);
+    await tester.pumpWidget(MaterialApp(theme: sohbetTemasi(), home: SohbetEkrani(kontrolcu: k)));
+    await tester.pump();
+    k.metin.text = '10 metre yüksel';
+    await k.gonder();
+    s.akis.add(const AdimOlayi('Drone 10 metre yükseliyor.', duyuru: true));
+    s.akis.add(const AdimOlayi("'yuksel': hedef irtifa 40.0 m.", sessiz: true));
+    s.akis.add(const AdimOlayi('Drone 10 metre yükseldi.'));
+    await tester.pump();
+    expect(g.soylenen, ['Drone 10 metre yükseliyor.', 'Drone 10 metre yükseldi.']);
+    expect(k.mesajlar.last.satirlar, contains("'yuksel': hedef irtifa 40.0 m.")); // ekranda yazılı kalır
+  });
+
+  test('bağlantı koptu / yeniden kuruldu sesli söylenir; sessizde söylenmez', () async {
+    final b = SahteBaglanti();
+    final g = SahteGeriBildirim();
+    final servis = TelsizSohbetServisi(() => 'wss://10.0.0.5:8765/telsiz?token=T', baglanti: b);
+    final k = SohbetKontrolcusu(
+      servis: servis,
+      tanima: SahteTanima(),
+      geriBildirim: g,
+      internetKontrolu: () async => true,
+    );
+    b.gelsin({'tip': 'hos_geldin', 'rol': 'operator'}); // ilk bağlantı: söylenmez
+    await pumpEventQueue();
+    expect(g.soylenen, isEmpty);
+
+    b.koptu();
+    await pumpEventQueue();
+    expect(g.soylenen, ['Yer istasyonuyla bağlantı koptu.']);
+
+    b.gelsin({'tip': 'hos_geldin', 'rol': 'operator'});
+    await pumpEventQueue();
+    expect(g.soylenen.last, 'Yer istasyonuna yeniden bağlanıldı.');
+
+    k.sesliYaniti(false); // Sessiz
+    b.koptu();
+    await pumpEventQueue();
+    expect(g.soylenen.length, 2); // yeni bir şey söylenmedi
+    k.dispose();
+  });
+
+  test('titreşim: komut kabul, red ve acil dur; kapatılınca titremez', () async {
+    final s = SahteServis();
+    final g = SahteGeriBildirim();
+    final k = kur(s, g: g);
+    k.metin.text = 'a';
+    await k.gonder();
+    s.akis.add(const AdimOlayi('Drone yükseliyor.', duyuru: true));
+    s.akis.add(const AdimOlayi('kuyruğa alındı', sessiz: true));
+    await pumpEventQueue();
+    expect(g.titresimler, [Titresim.kabul]);
+
+    s.akis.add(const HataOlayi('olmaz'));
+    await pumpEventQueue();
+    expect(g.titresimler, [Titresim.kabul, Titresim.red]);
+
+    k.titresimiAyarla(false);
+    k.metin.text = 'b';
+    await k.gonder();
+    s.akis.add(const HataOlayi('yine olmaz'));
+    await pumpEventQueue();
+    expect(g.titresimler.length, 2); // kapalı: ek titreşim yok
   });
 }

@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'sohbet_kontrolcusu.dart';
-import '../admin/admin_ekrani.dart';
 import '../admin/admin_modelleri.dart' show KullaniciRolu;
 import 'oturum_bilgisi.dart';
 import 'qr_tarayici.dart';
 import 'sohbet_modelleri.dart';
+import 'tanitim_ekrani.dart';
 
 const _zemin = Color(0xFF212121);
 const _kutu = Color(0xFF2F2F2F);
@@ -136,14 +136,6 @@ class _SohbetEkraniState extends State<SohbetEkrani> {
     }
   }
 
-  Future<void> _yoneticiEkrani() async {
-    final p = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => AdminEkrani(adres: p.getString(SohbetKontrolcusu.adresAnahtari) ?? '')),
-    );
-  }
-
   Future<void> _qrIleBaglan() async {
     final adres = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => const QrTarayici()),
@@ -164,7 +156,14 @@ class _SohbetEkraniState extends State<SohbetEkrani> {
       listenable: k,
       builder: (context, _) => Scaffold(
         appBar: AppBar(
-          title: _Kimlik(oturum: k.oturum),
+          titleSpacing: 12,
+          title: const Text('DroneVoice', maxLines: 1, softWrap: false),
+          bottom: k.oturum != null
+              ? PreferredSize(
+                  preferredSize: const Size.fromHeight(30),
+                  child: _KimlikSeridi(oturum: k.oturum),
+                )
+              : null,
           actions: [
             if (!k.internetVar)
               const Tooltip(
@@ -176,27 +175,40 @@ class _SohbetEkraniState extends State<SohbetEkrani> {
                 padding: const EdgeInsets.only(right: 4),
                 child: FilledButton(
                   key: const Key('acilDur'),
-                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD32F2F), foregroundColor: Colors.white),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFD32F2F),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    minimumSize: const Size(0, 36),
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   onPressed: k.acilDur,
-                  child: const Text('ACİL DUR'),
+                  child: const Text('ACİL DUR', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 ),
               ),
             PopupMenuButton<String>(
+              padding: EdgeInsets.zero,
               onSelected: (v) {
                 if (v == 'qr') _qrIleBaglan();
-                if (v == 'yonetici') _yoneticiEkrani();
                 if (v == 'adres') _adresDialogu();
+                if (v == 'titresim') k.titresimiAyarla(!k.titresim);
                 if (v == 'temizle') k.gecmisiTemizle();
-                if (v == 'sesli') k.sesliYaniti(!k.sesliYanit);
+                if (v == 'tanitim') {
+                  Navigator.of(context).push<void>(MaterialPageRoute(
+                    builder: (c) => TanitimEkrani(bitti: () => Navigator.of(c).pop()),
+                  ));
+                }
               },
               itemBuilder: (_) => [
-                CheckedPopupMenuItem(value: 'sesli', checked: k.sesliYanit, child: const Text('Sesli yanıt')),
+                CheckedPopupMenuItem(value: 'titresim', checked: k.titresim, child: const Text('Titreşim')),
                 const PopupMenuItem(value: 'qr', child: Text('QR ile bağlan')),
                 const PopupMenuItem(value: 'adres', child: Text('Sunucu adresi')),
-                const PopupMenuItem(value: 'yonetici', child: Text('Yönetici')),
                 const PopupMenuItem(value: 'temizle', child: Text('Geçmişi temizle')),
+                const PopupMenuItem(value: 'tanitim', child: Text('Tanıtımı göster')),
               ],
             ),
+            _SesliAnahtari(k: k),
           ],
         ),
         body: Column(
@@ -231,40 +243,71 @@ const _rolRenkleri = {
   KullaniciRolu.izleyici: Color(0xFFFFB74D),
 };
 
-/// Üst çubuk başlığı: uygulama adı, altında kullanıcı adı ve rol rozeti.
-class _Kimlik extends StatelessWidget {
-  const _Kimlik({required this.oturum});
+/// Üst çubuğun altındaki ince şerit: solda kullanıcı adı + rol rozeti, 
+class _KimlikSeridi extends StatelessWidget {
+  const _KimlikSeridi({required this.oturum});
 
   final OturumBilgisi? oturum;
 
   @override
   Widget build(BuildContext context) {
     final o = oturum;
-    if (o == null) return const Text('DroneVoice');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Text('DroneVoice'),
-        const SizedBox(height: 2),
-        Row(
+    return SizedBox(
+      height: 30,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 12, 6),
+        child: Row(
           children: [
-            Flexible(
-              child: Text(
-                o.kullanici.isEmpty ? 'Ortak giriş' : o.kullanici,
-                key: const Key('kullaniciAdi'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal, color: _soluk),
+            if (o != null) ...[
+              Flexible(
+                child: Text(
+                  o.kullanici.isEmpty ? 'Ortak giriş' : o.kullanici,
+                  key: const Key('kullaniciAdi'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal, color: _soluk),
+                ),
               ),
-            ),
-            const SizedBox(width: 6),
-            _RolRozeti(oturum: o),
+              const SizedBox(width: 6),
+              _RolRozeti(oturum: o),
+            ],
           ],
         ),
-      ],
+      ),
     );
   }
+}
+
+/// En sağ üstteki açılıp kapanan "Sesli" tiki: açıkken yapılanlar sesli okunur.
+class _SesliAnahtari extends StatelessWidget {
+  const _SesliAnahtari({required this.k});
+
+  final SohbetKontrolcusu k;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 6),
+    child: FilterChip(
+      labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+      padding: EdgeInsets.zero,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      key: const Key('sesliAnahtari'),
+      label: Text(
+        k.sesliYanit ? 'Sesli' : 'Sessiz',
+        style: TextStyle(color: k.sesliYanit ? Colors.black : _soluk, fontWeight: FontWeight.w600),
+      ),
+      avatar: Icon(k.sesliYanit ? Icons.volume_up : Icons.volume_off, size: 18, color: k.sesliYanit ? Colors.black : _soluk),
+      showCheckmark: true,
+      checkmarkColor: Colors.black,
+      selected: k.sesliYanit,
+      selectedColor: Colors.white,
+      backgroundColor: _kutu,
+      side: BorderSide(color: k.sesliYanit ? Colors.white : const Color(0xFF4A4A4A)),
+      onSelected: k.sesliYaniti,
+      visualDensity: VisualDensity.compact,
+      tooltip: k.sesliYanit ? 'Sesli okuma açık' : 'Sesli okuma kapalı',
+    ),
+  );
 }
 
 class _RolRozeti extends StatelessWidget {
@@ -358,6 +401,12 @@ class MesajGorunumu extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (mesaj.oncelikli)
+                const Padding(
+                  key: Key('oncelikIsareti'),
+                  padding: EdgeInsets.only(right: 6, top: 2),
+                  child: Icon(Icons.priority_high, size: 17, color: Color(0xFFFFB74D)),
+                ),
               if (mesaj.kaynak == 'ses')
                 const Padding(
                   padding: EdgeInsets.only(right: 6, top: 3),
@@ -483,7 +532,7 @@ class _Yazici extends StatelessWidget {
               ),
               _Mikrofon(
                 dinliyor: k.dinliyor,
-                etkin: k.komutVerebilir && !k.bekliyor && !k.yaziyaCevriliyor,
+                etkin: k.komutVerebilir && !k.yaziyaCevriliyor, // cevap sürerken de basılır: okumayı susturur
                 basildi: k.mikrofonDegistir,
                 kapaliNedeni: k.komutVerebilir ? null : 'Komut verme yetkiniz yok',
               ),
@@ -527,11 +576,11 @@ class _GonderDugmesi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bekliyor = k.bekliyor;
     final dolu = k.metin.text.trim().isNotEmpty;
+    final bekliyor = k.bekliyor && !(k.oncelikli && dolu); // öncelikli komut beklemeyi keser
     return IconButton(
       key: const Key('gonder'),
-      tooltip: bekliyor ? 'Durdur' : (k.komutVerebilir ? 'Gönder' : 'Komut verme yetkiniz yok'),
+      tooltip: bekliyor ? 'Okumayı durdur' : (k.komutVerebilir ? 'Gönder' : 'Komut verme yetkiniz yok'),
       onPressed: bekliyor ? k.durdur : (dolu && k.komutVerebilir ? k.gonder : null),
       style: IconButton.styleFrom(
         backgroundColor: (dolu || bekliyor) ? Colors.white : const Color(0xFF4A4A4A),

@@ -173,7 +173,8 @@ class TelsizSohbetServisi implements SohbetServisi, AcilDurdurabilir, OturumBilg
       zamanlayici?.cancel();
       switch (m['tip']) {
         case 'komut':
-          akis.add(AdimOlayi('Anlaşıldı: ${_metin(m['aciklama'], 'komut alındı')}'));
+          final sesli = _metin(m['sesli'], '');
+          akis.add(AdimOlayi(sesli.isNotEmpty ? sesli : 'Anlaşıldı: ${_metin(m['aciklama'], 'komut alındı')}', duyuru: true));
         case 'anlasilmadi':
           kapat(HataOlayi(_metin(m['sebep'], 'Anlaşılamadı')));
         case 'geri_bildirim':
@@ -185,7 +186,7 @@ class TelsizSohbetServisi implements SohbetServisi, AcilDurdurabilir, OturumBilg
             case 'reddedildi' || 'hata':
               kapat(HataOlayi(metin.isEmpty ? 'Reddedildi' : metin));
             default:
-              if (metin.isNotEmpty) akis.add(AdimOlayi(metin));
+              if (metin.isNotEmpty) akis.add(AdimOlayi(metin, sessiz: m['sessiz'] == true));
           }
         case 'hata':
           kapat(HataOlayi(_metin(m['mesaj'], 'yer istasyonu hatası')));

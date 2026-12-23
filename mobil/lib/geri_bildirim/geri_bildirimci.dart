@@ -23,8 +23,7 @@ class CihazGeriBildirimci implements GeriBildirimci {
   @override
   Future<void> soyle(String metin) async {
     if (!sesAcik || metin.isEmpty) return;
-    await _tts.stop();
-    await _tts.speak(metin);
+    await _tts.speak(metin); // sıraya eklenir: adımlar birbirini kesmez; susturmak için sustur()
   }
 
   @override

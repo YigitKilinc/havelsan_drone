@@ -11,6 +11,7 @@ class SohbetMesaji {
     List<String>? satirlar,
     this.durum = MesajDurumu.tamam,
     this.kaynak = 'klavye',
+    this.oncelikli = false,
     DateTime? zaman,
   }) : satirlar = satirlar ?? [],
        zaman = zaman ?? DateTime.now();
@@ -22,6 +23,9 @@ class SohbetMesaji {
   MesajDurumu durum;
 
   final String kaynak;
+
+  /// Öncelikli komut: sunucuda çalışan görev + kuyruk duraklatılıp bu önce çalıştırıldı.
+  final bool oncelikli;
   final DateTime zaman;
 
   String get metin => satirlar.join('\n');
@@ -32,6 +36,7 @@ class SohbetMesaji {
     'satirlar': satirlar,
     'durum': durum.name,
     'kaynak': kaynak,
+    'oncelikli': oncelikli,
     'zaman': zaman.millisecondsSinceEpoch,
   };
 
@@ -44,6 +49,7 @@ class SohbetMesaji {
       final d => d,
     },
     kaynak: j['kaynak'] as String? ?? 'klavye',
+    oncelikli: j['oncelikli'] as bool? ?? false,
     zaman: DateTime.fromMillisecondsSinceEpoch((j['zaman'] as num?)?.toInt() ?? 0),
   );
 }
@@ -61,8 +67,15 @@ sealed class SohbetOlayi {
 }
 
 class AdimOlayi extends SohbetOlayi {
-  const AdimOlayi(this.metin);
+  const AdimOlayi(this.metin, {this.duyuru = false, this.sessiz = false});
   final String metin;
+
+  /// "Drone 10 metre yükseliyor" gibi anlaşılan komut duyurusu: sunucu komutu kabul edene kadar
+  /// SESLİ okunmaz (reddedilirse hiç okunmaz); ekranda hemen görünür.
+  final bool duyuru;
+
+  /// Adım başlarken gelen teknik cümle: ekranda görünür, sesli okunmaz.
+  final bool sessiz;
 }
 
 class ParcaOlayi extends SohbetOlayi {

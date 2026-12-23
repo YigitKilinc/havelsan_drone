@@ -21,6 +21,7 @@ class SohbetKontrolcusu extends ChangeNotifier {
     this.mikrofon,
     this.geriBildirim,
     this.sesliYanit = true,
+    this.titresim = true,
     Future<bool> Function()? internetKontrolu,
     Duration? internetAraligi,
     this.enFazlaMesaj = 200,
@@ -29,6 +30,7 @@ class SohbetKontrolcusu extends ChangeNotifier {
     unawaited(_internetiKontrolEt());
     _oturumKaynagi?.oturum.addListener(_oturumDegisti);
     _oturumKaynagi?.erisimHatasi.addListener(_oturumDegisti);
+    baglantiOlayi?.addListener(_baglantiSesli);
     if (internetAraligi != null) {
       _zamanlayici = Timer.periodic(internetAraligi, (_) => unawaited(_internetiKontrolEt()));
     }
@@ -37,6 +39,7 @@ class SohbetKontrolcusu extends ChangeNotifier {
   static const _anahtar = 'sohbetGecmisi';
   static const adresAnahtari = 'telsizAdresi';
   static const sesliAnahtari = 'sohbetSesli';
+  static const titresimAnahtari = 'sohbetTitresim';
 
   final SohbetServisi servis;
   final CihazTanima tanima;
@@ -45,6 +48,12 @@ class SohbetKontrolcusu extends ChangeNotifier {
 
   final GeriBildirimci? geriBildirim;
   bool sesliYanit;
+
+  /// Komut kabul / red / acil durda titreşim (sesten bağımsız: gürültülü sahada da haber verir).
+  bool titresim;
+
+  /// Sıradaki komut öncelikli gidecek mi (gönderince kendiliğinden kapanır).
+  bool oncelikli = false;
   final int enFazlaMesaj;
   final String dil;
   final Future<bool> Function() _internetKontrolu;
@@ -91,6 +100,25 @@ class SohbetKontrolcusu extends ChangeNotifier {
 
   /// Giriş yapınca/adres değişince bağlantıyı kurar; rol rozeti hemen görünür.
   Future<void> oturumuAc() async => await _oturumKaynagi?.oturumuAc();
+
+  bool? _sonBaglantiBasarili; // önceki bağlantı olayı: true bağlandı, false koptu/bağlanamadı
+
+  /// Bağlantı koptu / yeniden kuruldu / kurulamadı: Sesli açıksa söyler (havadaki drone'un haberleşmesi
+  /// sessizce kopmasın). İlk başarılı bağlantı ve art arda aynı olay söylenmez.
+  void _baglantiSesli() {
+    final o = baglantiOlayi?.value;
+    if (o == null) return;
+    final onceki = _sonBaglantiBasarili;
+    _sonBaglantiBasarili = o.basarili;
+    final String? soz;
+    if (o.basarili) {
+      soz = onceki == false ? 'Yer istasyonuna yeniden bağlanıldı.' : null;
+    } else {
+      soz = onceki == true ? 'Yer istasyonuyla bağlantı koptu.' : 'Yer istasyonuna bağlanılamadı.';
+    }
+    if (soz == null || !sesliYanit || dinliyor || yaziyaCevriliyor) return; // dinlerken ses mikrofona karışır
+    unawaited(geriBildirim?.soyle(soz));
+  }
 
   void _oturumDegisti() {
     if (!komutVerebilir && (dinliyor || _sunucuSttKullaniliyor)) {
@@ -140,13 +168,26 @@ class SohbetKontrolcusu extends ChangeNotifier {
   }
 
   Future<void> gecmisiTemizle() async {
-    await durdur();
+    await _cevabiKapat();
     mesajlar.clear();
     await _kaydet();
     notifyListeners();
   }
 
+  bool _mikrofonMesgul = false;
+
   Future<void> mikrofonDegistir() async {
+    if (_mikrofonMesgul) return; // art arda basış: yarım kalmış başlatma/bitirme üst üste binmesin
+    _mikrofonMesgul = true;
+    try {
+      await _mikrofonIsle();
+    } finally {
+      _mikrofonMesgul = false;
+    }
+  }
+
+  Future<void> _mikrofonIsle() async {
+    await geriBildirim?.sustur(); // basınca okuma susar; susmadan dinleme açılmaz (ses mikrofona karışmasın)
     if (!dinliyor && _komutKapaliysaUyar()) return;
     if (dinliyor) {
       await _dinlemeyiBitir();
@@ -156,9 +197,9 @@ class SohbetKontrolcusu extends ChangeNotifier {
   }
 
   Future<void> _dinlemeyiBaslat() async {
-    if (bekliyor || yaziyaCevriliyor) return;
+    if (yaziyaCevriliyor) return;
     uyari = null;
-    unawaited(geriBildirim?.sustur());
+    await geriBildirim?.sustur();
     if (!internetVar && mikrofon != null) return _sunucuDinlemeBaslat();
     try {
       if (!_tanimaHazir) _tanimaHazir = await tanima.hazirla();
@@ -268,11 +309,29 @@ class SohbetKontrolcusu extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Öncelikli komut işareti. Sunucu, "öncelikli" önekiyle gelen komutta çalışan görevi ve kuyruğu
+  /// duraklatıp önce bunu çalıştırır; sonra kalan görevler sürer.
+  static const oncelikOnEki = 'öncelikli';
+
+  void oncelikliDegistir(bool acik) {
+    if (oncelikli == acik) return;
+    oncelikli = acik;
+    notifyListeners();
+  }
+
   Future<void> gonder() async {
     if (_komutKapaliysaUyar()) return;
     if (dinliyor) await _dinlemeyiBitir();
     final temiz = metin.text.trim();
-    if (temiz.isEmpty || bekliyor) return;
+    if (temiz.isEmpty) return;
+    final oncelikliGidecek = oncelikli;
+    if (bekliyor) {
+      if (!oncelikliGidecek) return;
+      // öncelikli komut sürüp giden cevabın beklemesini istemez: o cevap burada kapanır
+      // (sunucuda yürüyen görev iptal edilmez; yalnızca duraklatılır)
+      await _cevabiKapat();
+    }
+    oncelikli = false;
     unawaited(geriBildirim?.sustur());
     final kaynak = _sesliGirildi ? 'ses' : 'klavye';
     _sesliGirildi = false;
@@ -282,7 +341,13 @@ class SohbetKontrolcusu extends ChangeNotifier {
     uyari = null;
 
     final id = '${DateTime.now().microsecondsSinceEpoch}_${_sayac++}';
-    final soru = SohbetMesaji(id: 'k$id', rol: MesajRolu.kullanici, satirlar: [temiz], kaynak: kaynak);
+    final soru = SohbetMesaji(
+      id: 'k$id',
+      rol: MesajRolu.kullanici,
+      satirlar: [temiz],
+      kaynak: kaynak,
+      oncelikli: oncelikliGidecek,
+    );
     final cevap = SohbetMesaji(id: 'a$id', rol: MesajRolu.asistan, durum: MesajDurumu.akiyor);
     mesajlar
       ..add(soru)
@@ -294,12 +359,24 @@ class SohbetKontrolcusu extends ChangeNotifier {
     notifyListeners();
 
     var yeniSatir = true;
-    _abonelik = servis.gonder(id: id, mesaj: temiz, kaynak: kaynak).listen(
+    String? bekleyenDuyuru;
+    _abonelik = servis.gonder(id: id, mesaj: oncelikliGidecek ? '$oncelikOnEki $temiz' : temiz, kaynak: kaynak).listen(
       (o) {
         switch (o) {
-          case AdimOlayi(:final metin):
-            _oku(cevap);
+          case AdimOlayi(:final metin, :final duyuru, :final sessiz):
             cevap.satirlar.add(metin);
+            if (duyuru) {
+              bekleyenDuyuru = metin; // sunucu kabul edene kadar okunmaz
+            } else {
+              // sunucudan ilk (reddetmeyen) haber geldi: komut kabul edildi, duyuruyu şimdi oku
+              final d = bekleyenDuyuru;
+              bekleyenDuyuru = null;
+              if (d != null) {
+                _titre(Titresim.kabul); // sunucu komutu kabul etti
+                _oku(d);
+              }
+              if (!sessiz) _oku(metin);
+            }
             yeniSatir = false;
           case ParcaOlayi(:final metin):
             if (yeniSatir || cevap.satirlar.isEmpty) {
@@ -309,11 +386,15 @@ class SohbetKontrolcusu extends ChangeNotifier {
               cevap.satirlar[cevap.satirlar.length - 1] += metin;
             }
           case BittiOlayi():
-            _oku(cevap);
+            final d = bekleyenDuyuru;
+            bekleyenDuyuru = null;
+            if (d != null) _oku(d); // sunucu hiç itiraz etmedi
             _bitir(cevap, MesajDurumu.tamam);
           case HataOlayi(:final mesaj):
+            bekleyenDuyuru = null; // reddedilen komut için "yapılıyor" denmez
+            _titre(Titresim.red);
             cevap.satirlar.add(mesaj);
-            _oku(cevap);
+            _oku(mesaj);
             _bitir(cevap, MesajDurumu.hata);
         }
         notifyListeners();
@@ -337,6 +418,7 @@ class SohbetKontrolcusu extends ChangeNotifier {
     final s = servis;
     if (s is! AcilDurdurabilir) return;
     unawaited(geriBildirim?.sustur());
+    _titre(Titresim.acil);
     try {
       await (s as AcilDurdurabilir).acilDur();
       uyari = 'ACİL DUR: drone durduruldu';
@@ -346,10 +428,23 @@ class SohbetKontrolcusu extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _oku(SohbetMesaji cevap) {
-    if (!sesliYanit || cevap.satirlar.isEmpty) return;
-    final son = cevap.satirlar.last.trim();
-    if (son.isNotEmpty) unawaited(geriBildirim?.soyle(son));
+  void _oku(String satir) {
+    // dinlerken ya da yazıya çevirirken okunmaz: ses mikrofona karışır, tanıma bozulur
+    if (!sesliYanit || dinliyor || yaziyaCevriliyor) return;
+    final son = satir.trim();
+    if (son.isEmpty || son.contains('kuyruğa alındı')) return; // iç bilgi satırı
+    unawaited(geriBildirim?.soyle(son));
+  }
+
+  void titresimiAyarla(bool acik) {
+    titresim = acik;
+    unawaited(SharedPreferences.getInstance().then((p) => p.setBool(titresimAnahtari, acik)));
+    if (acik) geriBildirim?.titresim(Titresim.kabul); // açınca bir kez titrer: çalıştığını hissettirir
+    notifyListeners();
+  }
+
+  void _titre(Titresim t) {
+    if (titresim) geriBildirim?.titresim(t);
   }
 
   void sesliYaniti(bool acik) {
@@ -367,7 +462,11 @@ class SohbetKontrolcusu extends ChangeNotifier {
     unawaited(_kaydet());
   }
 
-  Future<void> durdur() async {
+  /// Durdur düğmesi: YALNIZCA sesli okumayı susturur. Komut ve görev sürer, cevap akmaya devam eder.
+  Future<void> durdur() async => geriBildirim?.sustur();
+
+  /// Cevabı uygulamada kapatır (görev sunucuda iptal edilmez); öncelikli komut ve geçmiş temizleme kullanır.
+  Future<void> _cevabiKapat() async {
     final cevap = _akan;
     if (cevap == null) return;
     await _abonelik?.cancel();
@@ -380,6 +479,7 @@ class SohbetKontrolcusu extends ChangeNotifier {
   void dispose() {
     _oturumKaynagi?.oturum.removeListener(_oturumDegisti);
     _oturumKaynagi?.erisimHatasi.removeListener(_oturumDegisti);
+    baglantiOlayi?.removeListener(_baglantiSesli);
     _zamanlayici?.cancel();
     unawaited(_abonelik?.cancel());
     unawaited(tanima.iptal());

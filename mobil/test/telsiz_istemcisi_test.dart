@@ -63,6 +63,7 @@ Future<void> bekle(bool Function() kosul, {Duration sure = const Duration(second
 }
 
 void main() {
+  merhabaEkTesti();
   late TestSunucusu s;
   setUp(() async {
     s = TestSunucusu();
@@ -170,5 +171,29 @@ void main() {
       expect(tls.gelen, isEmpty);
       await i.kopar();
     });
+  });
+}
+
+void merhabaEkTesti() {
+  test('TelsizIstemcisi: merhabaEk ek alanları merhaba mesajına koyar', () async {
+    final gelen = <Map<String, dynamic>>[];
+    final http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    http.listen((istek) async {
+      final ws = await WebSocketTransformer.upgrade(istek);
+      ws.listen((veri) {
+        final m = jsonDecode(veri as String) as Map<String, dynamic>;
+        gelen.add(m);
+        if (m['tip'] == 'merhaba') ws.add(jsonEncode({'tip': 'hos_geldin', 'rol': m['rol']}));
+      });
+    });
+    final i = TelsizIstemcisi(cihazAdi: 'test', merhabaEk: {'rol': 'admin', 'admin_token': 'A'});
+    await i.baglan(BaglantiAdresi.coz('ws://127.0.0.1:${http.port}/telsiz?token=T')!, izleyici: false);
+    final son = DateTime.now().add(const Duration(seconds: 5));
+    while (gelen.isEmpty && DateTime.now().isBefore(son)) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(gelen.first, {'tip': 'merhaba', 'surum': 1, 'token': 'T', 'rol': 'admin', 'admin_token': 'A', 'cihaz': 'test'});
+    await i.kopar();
+    await http.close(force: true);
   });
 }
